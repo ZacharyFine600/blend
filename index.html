@@ -171,7 +171,9 @@ input[type=range]{accent-color:var(--a);width:100%}
 .btns .tog.on{color:var(--a);background:transparent}
 .prog{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;width:100%;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
 .prog span:last-child{text-align:right}
-.track{height:5px;background:#333;border-radius:3px;position:relative;overflow:hidden}
+.track{height:6px;background:#333;border-radius:3px;position:relative;overflow:hidden;cursor:pointer;touch-action:none;background-clip:content-box;padding:7px 0;box-sizing:content-box}
+.track .pg,.track .fz{top:7px!important;bottom:7px!important}
+.track:hover .pg{background:var(--a)}
 .track .pg{position:absolute;inset:0 auto 0 0;background:var(--ink)}
 .track .fz{position:absolute;inset:0 0 0 auto;background:repeating-linear-gradient(45deg,#36c2ff99 0 4px,transparent 4px 8px)}
 .vol{display:flex;gap:8px;align-items:center;justify-content:flex-end;color:var(--mute)}.vol input{max-width:130px}
@@ -187,7 +189,7 @@ input[type=range]{accent-color:var(--a);width:100%}
       <button id="next" aria-label="Blend into next song"></button>
       <button class="tog" id="rep" aria-label="Repeat playlist"></button>
     </div>
-    <div class="prog"><span id="tc">0:00</span><div class="track"><div class="pg" id="pg"></div><div class="fz" id="fz"></div></div><span id="td">0:00</span></div>
+    <div class="prog"><span id="tc">0:00</span><div class="track" id="track" title="Drag to skip around in the song"><div class="pg" id="pg"></div><div class="fz" id="fz"></div></div><span id="td">0:00</span></div>
   </div>
   <div class="vol"><span id="volIc"></span><input type="range" id="vol" min="0" max="100" aria-label="Volume"></div>
 </footer>
@@ -344,7 +346,7 @@ const nextPos=()=>pos+1<queue.length?pos+1:(D.repeat&&queue.length?0:-1);
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 setTimeout(()=>{if(ready<2)msg('The YouTube player didn\'t load. Check your connection and turn off any ad or script blocker for this site, then reload.')},9000);
 window.onYouTubeIframeAPIReady=()=>{
-  ['pA','pB'].forEach((el,k)=>{P[k]=new YT.Player(el,{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,...(location.protocol.startsWith('http')?{origin:location.origin}:{})},
+  ['pA','pB'].forEach((el,k)=>{P[k]=new YT.Player(el,{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,controls:0,disablekb:1,iv_load_policy:3,...(location.protocol.startsWith('http')?{origin:location.origin}:{})},
     events:{onReady:()=>{P[k].setVolume(0);if(++ready===2&&pending){const[p,u]=pending;pending=null;playSong(p,u)}},
       onStateChange:ev=>{if(ev.data===1){const d=P[k].getVideoData();let ch=false;D.playlists.forEach(p=>p.songs.forEach(s=>{if(s.id===d.video_id&&!s.vtitle&&d.title){s.vtitle=d.title;s.channel=d.author||'';ch=true}}));if(ch){save();renderAll()}}},
       onError:ev=>{if(k!==active||!playing)return;const s=songAt(pos);msg('<b>“'+esc(s?tName(s):'This song')+'” won\'t play:</b> '+(YTERR[ev.data]||'YouTube error '+ev.data));const n=nextPos();n>=0&&n!==pos?startPos(n):stop()}}})});
@@ -372,13 +374,41 @@ function startPos(i){
 function stop(){playing=false;paused=false;pos=-1;queue=[];P.forEach(p=>p&&p.stopVideo&&p.stopVideo());renderAll();bar(0)}
 function togglePause(){if(!playing)return;paused=!paused;[active,...(nextStarted?[other()]:[])].forEach(k=>paused?P[k].pauseVideo():P[k].playVideo());renderAll()}
 $('pp').onclick=()=>{if(playing)return togglePause();$('plPlay').click()};
-$('prev').onclick=()=>{if(!playing)return;const s=songAt(pos),t=P[active].getCurrentTime();if(t-s.start>5||pos===0&&!D.repeat)startPos(pos);else startPos(pos>0?pos-1:queue.length-1)};
-$('next').onclick=()=>{
-  if(!playing||nextStarted)return;const n=nextPos();if(n<0)return;
-  if(!D.fade)return startPos(n);
-  const ns=songAt(n),t=P[active].getCurrentTime();F=Math.max(1,Math.min(D.fade,(ns.end-ns.start)/2));fs=t;curEnd=t+F;
+// cancel an in-progress crossfade and hand the active deck full volume again
+function cancelFade(){if(nextStarted){P[other()].stopVideo();P[other()].setVolume(0)}nextStarted=preloaded=false;P[active].setVolume(D.master)}
+function seekTo(sec){
+  if(!playing)return;const s=songAt(pos);if(!s)return;
+  const song=playPl.songs.find(x=>x.uid===queue[pos]);
+  curEnd=song.end;cancelFade();plan();
+  sec=Math.max(s.start,Math.min(curEnd-0.5,sec));
+  P[active].seekTo(sec,true);bar(sec);
+}
+// ⏮: restart the song, or go to the previous one if we're in its first 3 seconds
+$('prev').onclick=()=>{
+  if(!playing){if(curPl().songs.length)$('plPlay').click();return}
+  const s=songAt(pos),t=P[active].getCurrentTime();
+  if(t-s.start>3)return seekTo(s.start);
+  const p=pos>0?pos-1:(D.repeat?queue.length-1:0);startPos(p);
 };
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();$('pp').click()}});
+// ⏭: jump straight to the next song (like Spotify). Last song + repeat off = stop.
+$('next').onclick=()=>{
+  if(!playing)return;const n=nextPos();
+  if(n<0){msg('');return stop()}
+  startPos(n);
+};
+// draggable progress bar
+{const tr=$('track');let drag=false;
+ const at=e=>{const s=playing&&songAt(pos);if(!s)return null;const r=tr.getBoundingClientRect();const f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));return s.start+f*(curEnd-s.start)};
+ tr.addEventListener('pointerdown',e=>{const v=at(e);if(v==null)return;drag=true;tr.setPointerCapture(e.pointerId);$('pg').style.width=((v-songAt(pos).start)/(curEnd-songAt(pos).start)*100)+'%'});
+ tr.addEventListener('pointermove',e=>{if(!drag)return;const v=at(e);if(v!=null){$('pg').style.width=((v-songAt(pos).start)/(curEnd-songAt(pos).start)*100)+'%';$('tc').textContent=fmt(v-songAt(pos).start)}});
+ tr.addEventListener('pointerup',e=>{if(!drag)return;drag=false;const v=at(e);if(v!=null)seekTo(v)});
+ window.__dragging=()=>drag;}
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('pp').click()}
+  else if(playing&&e.code==='ArrowRight'){e.preventDefault();e.shiftKey?$('next').click():seekTo(P[active].getCurrentTime()+10)}
+  else if(playing&&e.code==='ArrowLeft'){e.preventDefault();e.shiftKey?$('prev').click():seekTo(P[active].getCurrentTime()-10)}
+});
 
 function bar(t){
   const s=playing?songAt(pos):null,n=playing?songAt(nextPos()):null;
@@ -387,6 +417,7 @@ function bar(t){
   $('pp').innerHTML=playing&&!paused?IC.pause:IC.play;
   const len=s?curEnd-s.start:0;
   $('tc').textContent=s?fmt(t-s.start):'0:00';$('td').textContent=s?fmt(len):'0:00';
+  if(window.__dragging&&window.__dragging())return;
   $('pg').style.width=s?Math.min(100,Math.max(0,(t-s.start)/len*100))+'%':'0';$('fz').style.width=s&&n?(F/len*100)+'%':'0';
   $('upnext').innerHTML=n?`<div class="nx"><img src="${thumb(n.id)}" alt=""><div><div class="nm">${esc(tName(n))}</div><div class="ar">${esc(tArt(n))} · ${fmt(n.end-n.start)}</div></div></div>`:'Nothing queued';
 }
