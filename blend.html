@@ -88,6 +88,8 @@ input[type=range]{accent-color:var(--a);width:100%}
         <button class="tog" id="shuf1">Shuffle</button>
         <button id="addBtn">+ Add song</button>
         <button id="shareBtn">Share</button>
+        <button id="importBtn" class="pro-f">Import tracklist</button>
+        <button id="orderBtn" class="pro-f">Smart order</button>
         <button class="ghost" id="delPl">Delete playlist</button>
       </div>
     </div>
@@ -103,6 +105,9 @@ input[type=range]{accent-color:var(--a);width:100%}
 .form .row{grid-column:1/-1;display:flex;gap:8px}
 .form .save{background:var(--a);color:#000}
 .hint{font-size:12px;color:var(--mute);grid-column:1/-1}
+body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:linear-gradient(90deg,var(--a),var(--b));color:#000;vertical-align:1px}
+.pchip{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;background:linear-gradient(90deg,var(--a),var(--b));color:#000;margin-left:6px;vertical-align:1px}
+.pl .tmp{color:var(--b);font-size:11px}
 @media(max-width:600px){.c3,.c2{grid-column:span 6}}
 </style>
   <section class="form" id="form" hidden>
@@ -114,7 +119,7 @@ input[type=range]{accent-color:var(--a);width:100%}
     <div class="c3"><label for="fe">Ends at</label><input type="text" id="fe" placeholder="1:06:45"></div>
     <div class="hint">Times work as 1:02:10, 62:10 or 1h2m10s. Leave title or artist blank to use the video's own.</div>
     <div class="err" id="ferr"></div>
-    <div class="row"><button class="save" id="fsave">Add to playlist</button><button class="ghost" id="fcancel">Cancel</button></div>
+    <div class="row"><button class="save" id="fsave">Add to playlist</button><button id="fEditor" class="pro-f">Open clip editor</button><button class="ghost" id="fcancel">Cancel</button></div>
   </section>
 
 <style>
@@ -264,6 +269,96 @@ input[type=range]{accent-color:var(--a);width:100%}
     <button class="ghost lnk" id="siOnly">Just add it</button>
   </div>
 </div>
+<style>
+.ab.wide{width:min(880px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px}
+.evid{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;margin:12px 0 10px;min-height:200px}
+.evid>div,.evid iframe{position:absolute;inset:0;width:100%;height:100%}
+.tl{position:relative;height:34px;background:#0b0c10;border-radius:8px;cursor:pointer;touch-action:none;overflow:hidden}
+.tl .rng{position:absolute;top:0;bottom:0;background:#ff5a3640;border-left:2px solid var(--a);border-right:2px solid var(--a)}
+.tl .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.tl .db{position:absolute;top:0;bottom:0;width:2px;background:var(--b)}
+.trow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.trow button{min-height:38px;padding:0 12px}
+.etime{font:600 15px ui-monospace,monospace;font-variant-numeric:tabular-nums;margin-left:auto}
+.egrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ebox{background:var(--hi);border-radius:12px;padding:12px}
+.ebox h4{margin:0 0 6px;font:700 14px "Space Grotesk";display:flex;justify-content:space-between;align-items:baseline}
+.ebox h4 b{font:600 16px ui-monospace,monospace;color:var(--ink)}
+.ebox .trow{margin:6px 0 0}.ebox .trow button{min-height:34px;font-size:13px;padding:0 10px}
+.ebox select,.ebox input{width:100%;font:15px Inter,sans-serif;background:#0b0c10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.kbd{font:600 11px ui-monospace,monospace;background:#0b0c10;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mute)}
+.tapbtn{background:var(--b)!important;color:#000!important}
+.imp textarea{width:100%;min-height:150px;background:#0b0c10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px ui-monospace,monospace}
+.imp ol{list-style:none;padding:0;margin:10px 0;max-height:260px;overflow:auto}
+.imp li{display:grid;grid-template-columns:24px 64px minmax(0,1fr) 56px;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.imp li span:nth-child(2),.imp li span:last-child{font-variant-numeric:tabular-nums;color:var(--mute)}
+.prolist{list-style:none;padding:0;margin:14px 0;display:grid;gap:8px}
+.prolist li{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:14px}.prolist li::before{content:"✦";color:var(--a)}
+.price{font:700 40px "Space Grotesk";letter-spacing:-.03em}.price small{font:500 14px Inter;color:var(--mute);margin-left:6px}
+@media(max-width:640px){.egrid{grid-template-columns:1fr}}
+</style>
+<div class="auth" id="proM" hidden role="dialog" aria-modal="true" aria-labelledby="proT">
+  <div class="ab">
+    <button class="x" data-close aria-label="Close">✕</button>
+    <div class="kicker" id="proWhy">Blend Pro</div>
+    <h2 id="proT">Make every mix yours</h2>
+    <div class="price">$9.99<small>one time · yours forever</small></div>
+    <ul class="prolist">
+      <li>Unlimited playlists, saved to your account and synced to every device</li>
+      <li>Clip editor: mark songs while you listen, tap the BPM, mark the drop</li>
+      <li>Beat-aligned transitions that land on the downbeat</li>
+      <li>Import a set's whole tracklist in one paste</li>
+      <li>Smart order by BPM and key for smoother flow</li>
+    </ul>
+    <div class="note" id="proNote"></div>
+    <button class="go" id="proBuy">Unlock Pro for $9.99</button>
+    <p style="font-size:12px;margin:12px 0 0">Listening is always free. Pro pays for the tools that make building mixes fast.</p>
+  </div>
+</div>
+<div class="auth" id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="edT">
+  <div class="ab wide">
+    <button class="x" data-close aria-label="Close">✕</button>
+    <div class="kicker">Clip editor</div>
+    <h2 id="edT">Mark the song</h2>
+    <div class="sh-link" style="margin-top:8px"><input type="text" id="edUrl" placeholder="YouTube link" aria-label="YouTube link"><button id="edLoad">Load</button></div>
+    <div class="evid"><div id="pE"></div></div>
+    <div class="tl" id="edTl" title="Click to jump"><div class="rng" id="edRng"></div><div class="db" id="edDb"></div><div class="ph" id="edPh"></div></div>
+    <div class="trow">
+      <button data-j="-5">−5s</button><button data-j="-1">−1s</button>
+      <button id="edPlay" class="go" style="width:auto;min-width:80px">Play</button>
+      <button data-j="1">+1s</button><button data-j="5">+5s</button>
+      <span class="etime" id="edTime">0:00.0</span>
+    </div>
+    <div class="egrid">
+      <div class="ebox"><h4>Start <b id="edS">—</b></h4>
+        <div class="trow"><button id="edSetS">Set start <span class="kbd">I</span></button><button data-n="s,-1">−1s</button><button data-n="s,-0.1">−0.1</button><button data-n="s,0.1">+0.1</button><button data-n="s,1">+1s</button><button id="edPrevS">▶ Hear it</button></div></div>
+      <div class="ebox"><h4>End <b id="edE">—</b></h4>
+        <div class="trow"><button id="edSetE">Set end <span class="kbd">O</span></button><button data-n="e,-1">−1s</button><button data-n="e,-0.1">−0.1</button><button data-n="e,0.1">+0.1</button><button data-n="e,1">+1s</button><button id="edPrevE">▶ Hear the end</button></div></div>
+      <div class="ebox"><h4>Tempo <b id="edBpm">— BPM</b></h4>
+        <div class="trow"><button id="edTap" class="tapbtn">Tap along <span class="kbd">T</span></button><button id="edTapReset">Reset</button><input type="number" id="edBpmIn" min="60" max="200" step="0.1" placeholder="or type" style="width:110px" aria-label="BPM"></div></div>
+      <div class="ebox"><h4>Downbeat <b id="edBeat">—</b></h4>
+        <div class="trow"><button id="edSetB">Mark the one <span class="kbd">D</span></button><button data-n="b,-0.05">−0.05</button><button data-n="b,0.05">+0.05</button></div>
+        <div style="font-size:12px;color:var(--mute);margin-top:6px">Press D right on a big “one”, e.g. where the drop hits. Blend lines transitions up on it.</div></div>
+      <div class="ebox"><h4>Key (optional)</h4><select id="edKey" aria-label="Key"></select></div>
+      <div class="ebox"><h4>Title &amp; artist</h4><div class="trow" style="flex-wrap:nowrap"><input id="edTitle" placeholder="Song title" aria-label="Song title"><input id="edArtist" placeholder="Artist" aria-label="Artist"></div></div>
+    </div>
+    <div class="note" id="edNote"></div>
+    <div class="trow"><button class="go" id="edSave" style="width:auto;padding:0 24px">Save to playlist</button><button class="ghost" data-close>Cancel</button></div>
+  </div>
+</div>
+<div class="auth" id="imp" hidden role="dialog" aria-modal="true" aria-labelledby="impT">
+  <div class="ab wide imp">
+    <button class="x" data-close aria-label="Close">✕</button>
+    <div class="kicker">Import tracklist</div>
+    <h2 id="impT">Turn a whole set into songs</h2>
+    <p style="margin:0 0 10px">Paste the set's link, then paste its tracklist from the description or a comment: any lines with timestamps work.</p>
+    <input type="text" id="impUrl" placeholder="YouTube link of the set" aria-label="YouTube link" style="width:100%;font:16px Inter;background:#0b0c10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px">
+    <textarea id="impTxt" placeholder="0:00 Artist - Intro&#10;3:45 Artist - Track Two&#10;8:12 Artist - Track Three"></textarea>
+    <ol id="impList"></ol>
+    <div class="note" id="impNote"></div>
+    <button class="go" id="impAdd" style="width:auto;padding:0 24px">Add songs</button>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
@@ -289,7 +384,7 @@ if(!D||!Array.isArray(D.playlists)){
 }
 if(!D.playlists.length)D.playlists.push({id:uid(),name:'My playlist',songs:[]});
 if(!D.playlists.some(p=>p.id===D.cur))D.cur=D.playlists[0].id;
-const saveLocal=()=>{try{localStorage.setItem('blend.v2',JSON.stringify(D))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem('blend.v2',JSON.stringify({...D,playlists:D.playlists.filter(p=>!p.temp)}))}catch(e){}};
 const save=()=>{saveLocal();cloudPush()};
 const curPl=()=>D.playlists.find(p=>p.id===D.cur)||D.playlists[0];
 
@@ -326,12 +421,12 @@ if(location.protocol==='file:')msg('<b>YouTube blocks videos when this file is o
 // ---------- sidebar ----------
 function renderSide(){
   $('pls').innerHTML=D.playlists.map(p=>{const t=p.songs[0]?thumb(p.songs[0].id):'';const live=playing&&playPl===p;
-    return `<button class="pl ${p.id===D.cur?'on':''}" data-p="${esc(p.id)}"><span class="mini" style="${t?`background-image:url(${t})`:''}"></span><span><span class="pn">${esc(p.name)}</span><br><span class="pc">${p.songs.length} song${p.songs.length===1?'':'s'}</span></span><span class="eq">${live?'▶':''}</span></button>`}).join('');
+    return `<button class="pl ${p.id===D.cur?'on':''}" data-p="${esc(p.id)}"><span class="mini" style="${t?`background-image:url(${t})`:''}"></span><span><span class="pn">${esc(p.name)}</span><br><span class="pc">${p.temp?'<span class="tmp">Not saved · </span>':''}${p.songs.length} song${p.songs.length===1?'':'s'}</span></span><span class="eq">${live?'▶':''}</span></button>`}).join('');
   $('fade').value=D.fade;$('fv').textContent=D.fade+' s';$('vol').value=D.master;
   $('io').value=JSON.stringify(D.playlists);
 }
 $('pls').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;D.cur=b.dataset.p;closeForm();save();renderAll()};
-$('newPl').onclick=()=>{const p={id:uid(),name:'Playlist #'+(D.playlists.length+1),songs:[]};D.playlists.push(p);D.cur=p.id;save();renderAll();$('plName').focus();$('plName').select()};
+$('newPl').onclick=()=>{if(!isPro()&&D.playlists.filter(x=>!x.temp).length>=1)return showPro('The free plan holds 1 playlist');const p={id:uid(),name:'Playlist #'+(D.playlists.length+1),songs:[]};D.playlists.push(p);D.cur=p.id;save();renderAll();$('plName').focus();$('plName').select()};
 $('fade').oninput=()=>{D.fade=+$('fade').value;$('fv').textContent=D.fade+' s';save();if(playing&&!nextStarted){preloaded=false;plan()}};
 $('vol').oninput=()=>{D.master=+$('vol').value;save();if(playing&&!nextStarted&&P[active])P[active].setVolume(D.master)};
 $('cp').onclick=()=>{navigator.clipboard?.writeText($('io').value).then(()=>{$('cp').textContent='Copied'},()=>$('io').select())};
@@ -423,7 +518,23 @@ window.onYouTubeIframeAPIReady=()=>{
       onStateChange:ev=>{if(ev.data===1){const d=P[k].getVideoData();let ch=false;D.playlists.forEach(p=>p.songs.forEach(s=>{if(s.id===d.video_id&&!s.vtitle&&d.title){s.vtitle=d.title;s.channel=d.author||'';ch=true}}));if(ch){save();renderAll()}}},
       onError:ev=>{if(k!==active||!playing)return;const s=songAt(pos);msg('<b>“'+esc(s?tName(s):'This song')+'” won\'t play:</b> '+(YTERR[ev.data]||'YouTube error '+ev.data));const n=nextPos();n>=0&&n!==pos?startPos(n):stop()}}})});
 };
-function plan(){const s=songAt(pos),ns=songAt(nextPos());if(!s)return;F=ns?Math.max(0,Math.min(D.fade,(curEnd-s.start)/2,(ns.end-ns.start)/2)):0;fs=curEnd-F}
+let nStart=0,beatMode='',driftFixed=false;
+// Plan the transition out of the current song. Pro + both songs have BPM & a downbeat:
+// fade for a whole number of bars, start it on a bar line of the outgoing song, and bring
+// the incoming song in on its own downbeat. Tempos >6% apart get a quick 1-bar cut on the one.
+function plan(){
+  const s=songAt(pos),ns=songAt(nextPos());if(!s)return;
+  nStart=ns?ns.start:0;beatMode='';driftFixed=false;
+  F=ns?Math.max(0,Math.min(D.fade,(curEnd-s.start)/2,(ns.end-ns.start)/2)):0;fs=curEnd-F;
+  if(!ns||!isPro()||!D.fade||!(s.bpm>0&&ns.bpm>0&&s.beat!=null&&ns.beat!=null))return;
+  const barA=240/s.bpm,barB=240/ns.bpm,close=Math.abs(s.bpm-ns.bpm)/s.bpm<=0.06;
+  nStart=ns.beat+Math.max(0,Math.ceil((ns.start-ns.beat)/barB-1e-6))*barB;
+  const bars=close?Math.max(4,2**Math.round(Math.log2(Math.max(1,D.fade/barA)))):1;
+  const f2=Math.min(bars*barA,(curEnd-s.start)/2,(ns.end-nStart)/2);
+  const k=Math.floor((curEnd-f2-s.beat)/barA+1e-6),fs2=s.beat+k*barA;
+  if(f2<=0||fs2<s.start)return;
+  F=f2;fs=fs2;curEnd=fs+F;beatMode=close?'blend':'cut';
+}
 function playSong(p,u){
   if(ready<2){pending=[p,u];$('npt').textContent='Loading player…';return}
   playPl=p;const ids=p.songs.map(s=>s.uid);
@@ -476,7 +587,7 @@ $('next').onclick=()=>{
  tr.addEventListener('pointerup',e=>{if(!drag)return;drag=false;const v=at(e);if(v!=null)seekTo(v)});
  window.__dragging=()=>drag;}
 document.addEventListener('keydown',e=>{
-  if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('.auth:not([hidden])'))return;
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('pp').click()}
   else if(playing&&e.code==='ArrowRight'){e.preventDefault();e.shiftKey?$('next').click():seekTo(P[active].getCurrentTime()+10)}
   else if(playing&&e.code==='ArrowLeft'){e.preventDefault();e.shiftKey?$('prev').click():seekTo(P[active].getCurrentTime()-10)}
@@ -501,8 +612,9 @@ function tick(){
   else if(stallSince&&Date.now()-stallSince>5000&&(st===-1||st===5)){msg('<b>The song didn\'t start.</b> Your browser blocked autoplay. Click the video in Now playing once, then press play again.');stallSince=0}
   let t=p.getCurrentTime()||s.start;if(st===0)t=curEnd;
   const n=nextPos(),ns=songAt(n);
-  if(ns&&!preloaded&&t>=fs-12){q.setVolume(0);q.cueVideoById({videoId:ns.id,startSeconds:ns.start});preloaded=true}
-  if(ns&&!nextStarted&&F>0&&t>=fs){if(!preloaded){q.cueVideoById({videoId:ns.id,startSeconds:ns.start});preloaded=true}q.setVolume(0);q.playVideo();nextStarted=true}
+  if(ns&&!preloaded&&t>=fs-12){q.setVolume(0);q.cueVideoById({videoId:ns.id,startSeconds:nStart});preloaded=true}
+  if(ns&&!nextStarted&&F>0&&t>=fs){if(!preloaded){q.cueVideoById({videoId:ns.id,startSeconds:nStart});preloaded=true}q.setVolume(0);q.playVideo();nextStarted=true}
+  if(nextStarted&&beatMode&&!driftFixed&&t>=fs+1&&q.getPlayerState()===1){driftFixed=true;const want=nStart+(t-fs),d=q.getCurrentTime()-want;if(Math.abs(d)>0.12)q.seekTo(want,true)}
   let f=0;
   if(nextStarted){f=Math.min(1,Math.max(0,(t-fs)/F));p.setVolume(Math.round(D.master*Math.cos(f*Math.PI/2)));q.setVolume(Math.round(D.master*Math.sin(f*Math.PI/2)))}
   else p.setVolume(D.master);
@@ -514,7 +626,7 @@ function tick(){
     p.stopVideo();p.setVolume(0);
     if(!ns)return stop();
     active=other();pos=n;curEnd=ns.end;
-    if(!nextStarted)q.loadVideoById({videoId:ns.id,startSeconds:ns.start});
+    if(!nextStarted)q.loadVideoById({videoId:ns.id,startSeconds:nStart});
     q.setVolume(D.master);nextStarted=preloaded=false;plan();renderAll();
   }
 }
@@ -525,7 +637,7 @@ const b64u={enc:u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return bt
   dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const s=atob(t+'==='.slice((t.length+3)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
 const pipe=async(u8,stream)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer());
 async function packPl(p){
-  const o={v:1,n:p.name,s:p.songs.map(s=>[s.id,s.start,s.end,s.title||s.vtitle||'',s.artist||s.channel||''])};
+  const o={v:1,n:p.name,s:p.songs.map(s=>[s.id,s.start,s.end,s.title||s.vtitle||'',s.artist||s.channel||'',s.bpm||0,s.beat??null,s.key||''])};
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(window.CompressionStream){try{return 'z'+b64u.enc(await pipe(raw,new CompressionStream('deflate-raw')))}catch(e){}}
   return 'j'+b64u.enc(raw);
@@ -536,13 +648,13 @@ async function unpackPl(t){
   const o=JSON.parse(new TextDecoder().decode(raw));
   const str=(v,n)=>String(v??'').slice(0,n);
   const songs=(Array.isArray(o.s)?o.s:[]).filter(a=>Array.isArray(a)&&/^[\w-]{11}$/.test(a[0])&&isFinite(a[1])&&isFinite(a[2])&&+a[2]>+a[1])
-    .slice(0,500).map(a=>({uid:uid(),id:a[0],start:+a[1],end:+a[2],title:str(a[3],200),artist:str(a[4],200),vtitle:'',channel:''}));
+    .slice(0,500).map(a=>({uid:uid(),id:a[0],start:+a[1],end:+a[2],title:str(a[3],200),artist:str(a[4],200),vtitle:'',channel:'',...(+a[5]>=60&&+a[5]<=200?{bpm:+a[5]}:{}),...(a[6]!=null&&isFinite(a[6])?{beat:+a[6]}:{}),...(/^(1[0-2]|[1-9])[AB]$/.test(a[7]||'')?{key:a[7]}:{})}));
   if(!songs.length)throw new Error('empty');
   return{id:uid(),name:str(o.n,120)||'Shared playlist',songs};
 }
 const closeModal=el=>{el.hidden=true};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.closest('.auth')));
-['shareOut','shareIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Escape')closeModal($(id))}));
+['shareOut','shareIn','proM','ed','imp'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Escape')closeModal($(id))}));
 $('shareBtn').onclick=async()=>{
   const p=curPl();if(!p.songs.length){msg('Add a song before sharing this playlist.');return}
   const link=HERE+'#p='+await packPl(p);
@@ -568,7 +680,9 @@ async function readShare(){
 }
 function acceptShare(play){
   const p=incomingShare;if(!p)return;incomingShare=null;
-  D.playlists.push(p);D.cur=p.id;$('shareIn').hidden=true;
+  if(!isPro()&&D.playlists.some(x=>!x.temp&&x.songs.length))p.temp=true;
+  D.playlists=D.playlists.filter(x=>!x.temp||x===p);D.playlists.push(p);D.cur=p.id;$('shareIn').hidden=true;
+  if(p.temp)msg('Playing “'+esc(p.name)+'” without saving. The free plan holds 1 playlist. <a href="#" id="msgPro" style="color:#fff">Go Pro</a> to keep it.');
   p.songs.forEach(fillMeta);save();renderAll();
   if(play)playSong(p,p.songs[0].uid);
 }
@@ -590,14 +704,14 @@ function normalize(x){
 function setSync(t){syncTxt=t;renderAcct()}
 function renderAcct(){
   if(!sb){$('acct').innerHTML='';return}
-  $('acct').innerHTML=user?`<div class="ac"><div class="who">${esc(user.email||'Signed in')}</div><div class="sy">${esc(syncTxt)}</div><button class="ghost" id="aOut">Sign out</button></div>`
+  $('acct').innerHTML=user?`<div class="ac"><div class="who">${esc(user.email||'Signed in')}${isPro()?'<span class="pchip">PRO</span>':''}</div><div class="sy">${esc(syncTxt)}</div><button class="ghost" id="aOut">Sign out</button></div>`
     :'<button class="signin" id="aIn">Sign in to save across devices</button>';
 }
 $('acct').addEventListener('click',e=>{if(e.target.id==='aIn')showAuth();if(e.target.id==='aOut')signOut()});
 function cloudPush(){
-  if(!sb||!user)return;clearTimeout(pushT);setSync('Saving…');
+  if(!sb||!user||!isPro())return;clearTimeout(pushT);setSync('Saving…');
   pushT=setTimeout(async()=>{
-    const{playlists,fade,master,repeat,shuffle,cur}=D;
+    const{fade,master,repeat,shuffle,cur}=D,playlists=D.playlists.filter(p=>!p.temp);
     const{error}=await sb.from('libraries').upsert({user_id:user.id,data:{playlists,fade,master,repeat,shuffle,cur},updated_at:new Date().toISOString()});
     setSync(error?'Not saved: '+error.message:'Saved to your account');
   },1000);
@@ -624,7 +738,7 @@ async function pull(){
 async function signOut(){
   if(playing)stop();
   try{await sb.auth.signOut()}catch(e){}
-  user=null;D=normalize(freshLib());saveLocal();renderAll();
+  user=null;setPro(false);D=normalize(freshLib());saveLocal();renderAll();
 }
 function note(t,good){$('aNote').textContent=t||'';$('aNote').className='note '+(t?(good?'good':'bad'):'')}
 function setMode(m){mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
@@ -663,11 +777,171 @@ $('aLink').onclick=async()=>{
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
     const u=session?session.user:null;
-    if(u&&(!user||user.id!==u.id)){user=u;hideAuth();renderAcct();setTimeout(pull,0)}
+    if(u&&(!user||user.id!==u.id)){user=u;hideAuth();renderAcct();setTimeout(afterSignIn,0)}
     else if(!u&&user){user=null;renderAcct()}
     if(ev==='INITIAL_SESSION'&&!u&&!hadShare){let skip=null;try{skip=localStorage.getItem('blend.skip')}catch(e){}if(!skip)showAuth()}
   });
 }
+
+// ---------- Blend Pro ----------
+const PAY_LINK=''; // Stripe Payment Link, set once Stripe is connected
+let pro=false;
+function isPro(){return pro}
+function setPro(v){pro=!!v;document.body.classList.toggle('is-pro',pro)}
+async function fetchPro(){if(!sb||!user)return setPro(false);const{data}=await sb.from('profiles').select('pro').eq('user_id',user.id).maybeSingle();setPro(data&&data.pro)}
+async function afterSignIn(){
+  try{await fetchPro()}catch(e){}
+  if(isPro())await pull();else setSync('Saved in this browser · Pro saves to your account');
+  checkReturn();renderAll();
+}
+function showPro(why){$('proWhy').textContent=why||'Blend Pro';$('proNote').textContent='';$('proNote').className='note';$('proM').hidden=false}
+$('proBuy').onclick=()=>{
+  if(!sb){$('proNote').textContent='Accounts are unavailable right now. Try again shortly.';return}
+  if(!user){$('proM').hidden=true;showAuth();setMode('up');note('Create a free account first, so Pro is tied to you on every device.',true);return}
+  if(!PAY_LINK){$('proNote').className='note good';$('proNote').textContent='Payments open very soon. Check back shortly!';return}
+  location.href=PAY_LINK+'?client_reference_id='+encodeURIComponent(user.id)+'&prefilled_email='+encodeURIComponent(user.email||'');
+};
+function checkReturn(){
+  const q=new URLSearchParams(location.search);if(q.get('pro')!=='1')return;
+  history.replaceState(null,'',HERE+location.hash);
+  if(isPro())return msg('<b>Welcome to Blend Pro.</b> Your playlists now save to your account.');
+  msg('Finishing your upgrade…');let n=0;
+  const iv=setInterval(async()=>{n++;try{await fetchPro()}catch(e){}
+    if(isPro()){clearInterval(iv);msg('<b>Welcome to Blend Pro.</b> Your playlists now save to your account.');await pull();renderAll()}
+    else if(n>16){clearInterval(iv);msg('Your payment went through, but Pro hasn\'t switched on yet. Reload in a minute.')}},2500);
+}
+$('msg').addEventListener('click',e=>{if(e.target.id==='msgPro'){e.preventDefault();showPro()}});
+const gate=(why,fn)=>()=>isPro()?fn():showPro(why);
+
+// ----- clip editor -----
+let EP=null,E=null;
+const CAM=[];for(let n=1;n<=12;n++)CAM.push(n+'A',n+'B');
+$('edKey').innerHTML='<option value="">Not set</option>'+CAM.map(k=>`<option>${k}</option>`).join('');
+const f10=s=>s==null?'—':fmt(Math.floor(s))+'.'+Math.floor((s%1)*10);
+function openEditor(){
+  const r=parseUrl($('fu').value),old=editU?curPl().songs.find(x=>x.uid===editU):null;
+  E={uid:editU,id:r.id,start:parseTime($('fs').value)??(r.t??null),end:parseTime($('fe').value),bpm:old&&old.bpm||null,beat:old&&old.beat!=null?old.beat:null,key:old&&old.key||'',taps:[],stopAt:null};
+  $('edUrl').value=$('fu').value;$('edTitle').value=$('ft').value;$('edArtist').value=$('fa').value;
+  $('edTitle').placeholder=$('ft').placeholder;$('edArtist').placeholder=$('fa').placeholder;
+  $('edKey').value=E.key;$('edBpmIn').value=E.bpm||'';$('edNote').textContent='';
+  if(playing&&!paused)togglePause();
+  $('ed').hidden=false;edRender();if(E.id)edLoad();
+}
+function ensureEP(cb){
+  if(EP&&EP.cueVideoById)return cb();
+  if(!window.YT||!YT.Player){$('edNote').className='note bad';$('edNote').textContent='The YouTube player is still loading. Try again in a second.';return}
+  EP=new YT.Player('pE',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,iv_load_policy:3,...(location.protocol.startsWith('http')?{origin:location.origin}:{})},
+    events:{onReady:cb,onStateChange:ev=>{$('edPlay').textContent=ev.data===1?'Pause':'Play'},onError:ev=>{$('edNote').className='note bad';$('edNote').textContent=YTERR[ev.data]||'YouTube error '+ev.data}}});
+}
+function edLoad(){
+  const r=parseUrl($('edUrl').value);
+  if(!r.id){$('edNote').className='note bad';$('edNote').textContent="That doesn't look like a YouTube link.";return}
+  if(E.id!==r.id){E.id=r.id;if(r.t!=null)E.start=r.t}
+  fetchMeta(r.id).then(m=>{if(m){$('edTitle').placeholder=m.title;$('edArtist').placeholder=m.channel||'Artist';$('edT').textContent=m.title}});
+  ensureEP(()=>EP.cueVideoById({videoId:E.id,startSeconds:E.start||0}));
+}
+$('edLoad').onclick=edLoad;
+const edT=()=>EP&&EP.getCurrentTime?EP.getCurrentTime():0;
+function edSeek(v){if(!EP||!EP.seekTo)return;EP.seekTo(Math.max(0,v),true)}
+function edRender(){
+  $('edS').textContent=f10(E.start);$('edE').textContent=f10(E.end);
+  $('edBpm').textContent=E.bpm?E.bpm.toFixed(1).replace(/\.0$/,'')+' BPM':'— BPM';$('edBeat').textContent=f10(E.beat);
+}
+setInterval(()=>{
+  if(!EP||!EP.getCurrentTime)return;
+  if($('ed').hidden){if(EP.getPlayerState&&EP.getPlayerState()===1)EP.pauseVideo();return}
+  const t=edT(),dur=EP.getDuration()||0;
+  $('edTime').textContent=f10(t)+(dur?' / '+fmt(dur):'');
+  if(dur){const pc=v=>(v/dur*100)+'%';$('edPh').style.left=pc(t);
+    $('edRng').style.display=E.start!=null?'block':'none';if(E.start!=null){$('edRng').style.left=pc(E.start);$('edRng').style.width=pc(Math.max(0,(E.end??Math.min(dur,E.start+1))-E.start))}
+    $('edDb').style.display=E.beat!=null?'block':'none';if(E.beat!=null)$('edDb').style.left=pc(E.beat)}
+  if(E.stopAt!=null&&t>=E.stopAt){EP.pauseVideo();E.stopAt=null}
+},100);
+$('edTl').addEventListener('pointerdown',e=>{const dur=EP&&EP.getDuration?EP.getDuration():0;if(!dur)return;const r=$('edTl').getBoundingClientRect();edSeek((e.clientX-r.left)/r.width*dur)});
+document.querySelectorAll('#ed [data-j]').forEach(b=>b.onclick=()=>edSeek(edT()+ +b.dataset.j));
+$('edPlay').onclick=()=>{if(!EP||!EP.getPlayerState)return;E.stopAt=null;EP.getPlayerState()===1?EP.pauseVideo():EP.playVideo()};
+$('edSetS').onclick=()=>{E.start=edT();if(E.end!=null&&E.end<=E.start+2)E.end=null;edRender()};
+$('edSetE').onclick=()=>{const t=edT();if(E.start!=null&&t<=E.start+2){$('edNote').className='note bad';$('edNote').textContent='The end has to come after the start.';return}E.end=t;$('edNote').textContent='';edRender()};
+document.querySelectorAll('#ed [data-n]').forEach(b=>b.onclick=()=>{const[f,d]=b.dataset.n.split(','),k={s:'start',e:'end',b:'beat'}[f];if(E[k]==null)return;E[k]=Math.max(0,E[k]+ +d);edSeek(E[k]);edRender()});
+$('edPrevS').onclick=()=>{if(E.start==null)return;edSeek(E.start);EP.playVideo();E.stopAt=E.start+8};
+$('edPrevE').onclick=()=>{if(E.end==null)return;edSeek(Math.max(0,E.end-8));EP.playVideo();E.stopAt=E.end};
+$('edTap').onclick=()=>{
+  const now=performance.now(),T=E.taps;if(T.length&&now-T[T.length-1]>2000)T.length=0;T.push(now);if(T.length>16)T.shift();
+  if(T.length>=4){const avg=(T[T.length-1]-T[0])/(T.length-1);E.bpm=Math.round(600000/avg)/10;$('edBpmIn').value=E.bpm}
+  else $('edBpm').textContent='Keep tapping… '+T.length;
+  if(T.length>=4)edRender();
+};
+$('edTapReset').onclick=()=>{E.taps=[];E.bpm=null;$('edBpmIn').value='';edRender()};
+$('edBpmIn').oninput=()=>{const v=+$('edBpmIn').value;E.bpm=v>=60&&v<=200?v:null;edRender()};
+$('edSetB').onclick=()=>{E.beat=Math.max(0,edT()-0.05);edRender()};
+$('edKey').onchange=()=>{E.key=$('edKey').value};
+document.addEventListener('keydown',e=>{
+  if($('ed').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const k=e.key.toLowerCase(),map={i:'edSetS',o:'edSetE',t:'edTap',d:'edSetB'};
+  if(map[k]){e.preventDefault();$(map[k]).click()}
+  else if(e.code==='Space'){e.preventDefault();$('edPlay').click()}
+  else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();edSeek(edT()+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?5:1))}
+});
+$('edSave').onclick=()=>{
+  const bad=t=>{$('edNote').className='note bad';$('edNote').textContent=t};
+  if(!E.id)return bad('Load a YouTube video first.');
+  if(E.start==null)return bad('Set where the song starts (press I).');
+  if(E.end==null)return bad('Set where the song ends (press O).');
+  if(E.end<=E.start+2)return bad('The end has to come after the start.');
+  const p=curPl(),old=E.uid?p.songs.find(x=>x.uid===E.uid):null;
+  const song={uid:old?old.uid:uid(),id:E.id,start:Math.round(E.start*10)/10,end:Math.round(E.end*10)/10,title:$('edTitle').value.trim(),artist:$('edArtist').value.trim(),
+    vtitle:old&&old.id===E.id?old.vtitle:'',channel:old&&old.id===E.id?old.channel:''};
+  if(E.bpm)song.bpm=E.bpm;if(E.beat!=null)song.beat=Math.round(E.beat*100)/100;if(E.key)song.key=E.key;
+  if(old)p.songs[p.songs.indexOf(old)]=song;else p.songs.push(song);
+  $('ed').hidden=true;closeForm();fillMeta(song);changed(p);
+};
+$('fEditor').onclick=gate('The clip editor is part of Pro',openEditor);
+
+// ----- tracklist import -----
+let impRows=[];
+function parseTracklist(txt){
+  const out=[];
+  txt.split(/\r?\n/).forEach(line=>{
+    const m=line.match(/(?:^|[\s\[(])((?:\d{1,2}:)?\d{1,2}:\d{2})(?=$|[\s\])\-–—|.:,])/);if(!m)return;
+    const t=parseTime(m[1]);if(t==null)return;
+    let rest=line.replace(m[0],' ').replace(/[\[\]()]/g,' ').trim().replace(/^\d{1,3}[.)]\s+/,'').replace(/^[\-–—|:•·.,]+\s*/,'').replace(/\s+/g,' ').trim();
+    const sp=rest.split(/\s[\-–—]\s/);
+    out.push({t,artist:sp.length>1?sp[0].trim():'',title:(sp.length>1?sp.slice(1).join(' - '):rest).trim()||'Untitled',on:true});
+  });
+  out.sort((a,b)=>a.t-b.t);
+  const uniq=out.filter((r,i)=>!i||r.t!==out[i-1].t);
+  uniq.forEach((r,i)=>{r.end=i<uniq.length-1?uniq[i+1].t:r.t+300;r.guess=i===uniq.length-1});
+  return uniq.filter(r=>r.end-r.t>=20);
+}
+function impRender(){
+  impRows=parseTracklist($('impTxt').value);
+  $('impList').innerHTML=impRows.map((r,i)=>`<li><input type="checkbox" data-i="${i}" ${r.on?'checked':''} aria-label="Include"><span>${fmt(r.t)}</span><span><b>${esc(r.title)}</b>${r.artist?' · '+esc(r.artist):''}</span><span>${r.guess?'~':''}${fmt(r.end-r.t)}</span></li>`).join('');
+  $('impAdd').textContent=impRows.length?`Add ${impRows.filter(r=>r.on).length} songs`:'Add songs';
+}
+$('impTxt').oninput=impRender;
+$('impList').onchange=e=>{const i=e.target.dataset.i;if(i!=null){impRows[i].on=e.target.checked;$('impAdd').textContent=`Add ${impRows.filter(r=>r.on).length} songs`}};
+$('importBtn').onclick=gate('Tracklist import is part of Pro',()=>{$('impNote').textContent='';$('imp').hidden=false;impRender();$('impUrl').focus()});
+$('impAdd').onclick=()=>{
+  const r=parseUrl($('impUrl').value),pick=impRows.filter(x=>x.on);
+  if(!r.id){$('impNote').className='note bad';$('impNote').textContent="Paste the set's YouTube link first.";return}
+  if(!pick.length){$('impNote').className='note bad';$('impNote').textContent='Paste a tracklist with timestamps, like “12:34 Artist - Track”.';return}
+  const p=curPl();
+  pick.forEach(x=>p.songs.push({uid:uid(),id:r.id,start:x.t,end:x.end,title:x.title,artist:x.artist,vtitle:'',channel:''}));
+  $('imp').hidden=true;$('impTxt').value='';changed(p);
+  msg(`Added ${pick.length} songs.`+(pick.some(x=>x.guess)?' The last song\'s end is a guess (5 min). Edit it if needed.':''));
+};
+
+// ----- smart order (BPM + Camelot key) -----
+const cam=k=>{const m=/^(\d+)([AB])$/.exec(k||'');return m?{n:+m[1],l:m[2]}:null};
+function keyCost(a,b){a=cam(a);b=cam(b);if(!a||!b)return 1.5;if(a.n===b.n)return a.l===b.l?0:0.5;const d=Math.min((a.n-b.n+12)%12,(b.n-a.n+12)%12);return a.l===b.l&&d===1?0.5:3}
+$('orderBtn').onclick=gate('Smart order is part of Pro',()=>{
+  const p=curPl(),has=p.songs.filter(s=>s.bpm>0),rest=p.songs.filter(s=>!(s.bpm>0));
+  if(has.length<2)return msg('Smart order needs a BPM on at least 2 songs. Open each song in the clip editor and tap along.');
+  const left=has.slice().sort((a,b)=>a.bpm-b.bpm),out=[left.shift()];
+  while(left.length){const c=out[out.length-1];let bi=0,bc=Infinity;left.forEach((s,i)=>{const cost=Math.abs(s.bpm-c.bpm)+keyCost(c.key,s.key);if(cost<bc){bc=cost;bi=i}});out.push(left.splice(bi,1)[0])}
+  p.songs=[...out,...rest];changed(p);
+  msg(`Ordered ${has.length} songs by BPM and key.`+(rest.length?` ${rest.length} without a BPM went to the end.`:''));
+});
 
 function renderAll(){renderAcct();renderSide();renderMain();bar(playing&&P[active]?P[active].getCurrentTime():0)}
 D.playlists.forEach(p=>p.songs.forEach(fillMeta));
