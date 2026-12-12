@@ -40,16 +40,21 @@ input[type=range]{accent-color:var(--a);width:100%}
 .sset{border-top:1px solid var(--line);padding:12px 8px 0;font-size:13px;color:var(--mute)}
 .sset .r{display:flex;justify-content:space-between;color:var(--ink);margin-bottom:4px}
 .sset details{margin-top:12px}.sset summary{cursor:pointer}
+#acct .signin{width:100%;background:transparent;border:1px solid var(--line);color:var(--ink)}#acct .signin:hover{border-color:var(--a)}
+#acct .ac{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;padding:8px 10px;border-radius:10px;background:var(--hi)}
+#acct .who{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acct .sy{grid-column:1;font-size:11px;color:var(--mute)}#acct .ac button{grid-row:1/3;grid-column:2;min-height:32px;padding:0 10px;font-size:12px}
 .sset textarea{width:100%;min-height:80px;background:#0b0c10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:11px ui-monospace,monospace;margin-top:6px}
 </style>
 <aside class="side">
   <div class="brand">Blend</div>
+  <div id="acct"></div>
   <button id="newPl">+ New playlist</button>
   <nav id="pls"></nav>
   <div class="sset">
     <div class="r"><span>Crossfade</span><b id="fv">15 s</b></div>
     <input type="range" id="fade" min="0" max="30" step="1" aria-label="Crossfade seconds">
-    <p style="margin:12px 0 0;line-height:1.5">Free, forever. No account, no ads, no tracking — your playlists stay in this browser. Blend uses YouTube API Services: by playing videos you agree to the <a href="https://www.youtube.com/t/terms" style="color:var(--mute)">YouTube Terms of Service</a>; see the <a href="https://policies.google.com/privacy" style="color:var(--mute)">Google Privacy Policy</a>.</p>
+    <p style="margin:12px 0 0;line-height:1.5">Free, forever. No ads, no tracking. Signed in, your playlists are saved to your account so only you can see them; otherwise they stay in this browser. Blend uses YouTube API Services: by playing videos you agree to the <a href="https://www.youtube.com/t/terms" style="color:var(--mute)">YouTube Terms of Service</a>; see the <a href="https://policies.google.com/privacy" style="color:var(--mute)">Google Privacy Policy</a>.</p>
     <details><summary>Backup / move playlists</summary>
       <textarea id="io" aria-label="Playlist backup text"></textarea>
       <div style="display:flex;gap:6px;margin-top:6px"><button id="cp">Copy</button><button id="ld">Load</button></div>
@@ -195,6 +200,39 @@ input[type=range]{accent-color:var(--a);width:100%}
   <div class="vol"><span id="volIc"></span><input type="range" id="vol" min="0" max="100" aria-label="Volume"></div>
 </footer>
 
+<style>
+.auth{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 20% 10%,#ff5a3640,transparent 50%),radial-gradient(circle at 85% 90%,#36c2ff33,transparent 50%),#0e0f13f2;backdrop-filter:blur(6px)}
+.auth[hidden]{display:none}
+.ab{position:relative;width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 26px;box-shadow:0 30px 80px #000a}
+.ab .brand{font:700 40px "Space Grotesk";letter-spacing:-.03em;padding:0}
+.ab p{color:var(--mute);margin:6px 0 20px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#0b0c10;border-radius:999px;padding:4px;margin-bottom:8px}
+.tabs button{background:transparent;color:var(--mute);min-height:36px}.tabs button.on{background:var(--hi);color:var(--ink)}
+.ab label{display:block;font-size:12px;color:var(--mute);margin:12px 0 4px}
+.ab input{width:100%;font:16px Inter,sans-serif;background:#0b0c10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px}
+.ab .note{min-height:20px;font-size:13px;margin:10px 0}.ab .note.bad{color:#ff8a70}.ab .note.good{color:#b8f25c}
+.ab .go{width:100%;background:var(--a);color:#000;min-height:46px}.ab .go:hover{background:#ff7352}.ab .go:disabled{opacity:.6}
+.ab .lnk{width:100%;margin-top:8px}
+.ab hr{border:0;border-top:1px solid var(--line);margin:18px 0 10px}
+.ab .x{position:absolute;top:12px;right:12px;width:36px;min-height:36px;padding:0;background:transparent;color:var(--mute)}
+</style>
+<div class="auth" id="auth" hidden role="dialog" aria-modal="true" aria-labelledby="authT">
+  <div class="ab">
+    <button class="x" id="aClose" aria-label="Close">✕</button>
+    <div class="brand" id="authT">Blend</div>
+    <p>Turn your favorite moments from YouTube sets into playlists that blend into each other.</p>
+    <div class="tabs"><button class="on" data-m="in">Sign in</button><button data-m="up">Create account</button></div>
+    <label for="aEmail">Email</label><input type="email" id="aEmail" autocomplete="email" placeholder="you@email.com">
+    <label for="aPass">Password</label><input type="password" id="aPass" autocomplete="current-password" placeholder="At least 6 characters">
+    <div class="note" id="aNote"></div>
+    <button class="go" id="aGo">Sign in</button>
+    <button class="ghost lnk" id="aLink">Email me a sign-in link instead</button>
+    <hr>
+    <button class="ghost lnk" id="aSkip">Continue without an account</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 {
@@ -219,7 +257,8 @@ if(!D||!Array.isArray(D.playlists)){
 }
 if(!D.playlists.length)D.playlists.push({id:uid(),name:'My playlist',songs:[]});
 if(!D.playlists.some(p=>p.id===D.cur))D.cur=D.playlists[0].id;
-const save=()=>{try{localStorage.setItem('blend.v2',JSON.stringify(D))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem('blend.v2',JSON.stringify(D))}catch(e){}};
+const save=()=>{saveLocal();cloudPush()};
 const curPl=()=>D.playlists.find(p=>p.id===D.cur)||D.playlists[0];
 
 // ---------- helpers ----------
@@ -449,7 +488,101 @@ function tick(){
 }
 setInterval(tick,200);
 
-function renderAll(){renderSide();renderMain();bar(playing&&P[active]?P[active].getCurrentTime():0)}
+// ---------- accounts + cloud sync (Supabase) ----------
+const SB_URL='https://ikumkltckqptkcmesbke.supabase.co',SB_KEY='sb_publishable_vdWhhJaSnE1FSob1GqRD-g_iucG1h8d';
+const HERE=location.origin+location.pathname;
+let sb=null,user=null,pushT=0,syncTxt='',mode='in';
+try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){sb=null}
+function freshLib(){return{playlists:[{id:uid(),name:'My playlist',songs:[]}],fade:D.fade,master:D.master,repeat:false,shuffle:false}}
+function normalize(x){
+  x.playlists=(x.playlists||[]).filter(p=>p&&Array.isArray(p.songs));
+  if(!x.playlists.length)x.playlists.push({id:uid(),name:'My playlist',songs:[]});
+  if(!x.playlists.some(p=>p.id===x.cur))x.cur=x.playlists[0].id;
+  x.fade=x.fade??15;x.master=x.master??90;return x;
+}
+function setSync(t){syncTxt=t;renderAcct()}
+function renderAcct(){
+  if(!sb){$('acct').innerHTML='';return}
+  $('acct').innerHTML=user?`<div class="ac"><div class="who">${esc(user.email||'Signed in')}</div><div class="sy">${esc(syncTxt)}</div><button class="ghost" id="aOut">Sign out</button></div>`
+    :'<button class="signin" id="aIn">Sign in to save across devices</button>';
+}
+$('acct').addEventListener('click',e=>{if(e.target.id==='aIn')showAuth();if(e.target.id==='aOut')signOut()});
+function cloudPush(){
+  if(!sb||!user)return;clearTimeout(pushT);setSync('Saving…');
+  pushT=setTimeout(async()=>{
+    const{playlists,fade,master,repeat,shuffle,cur}=D;
+    const{error}=await sb.from('libraries').upsert({user_id:user.id,data:{playlists,fade,master,repeat,shuffle,cur},updated_at:new Date().toISOString()});
+    setSync(error?'Not saved: '+error.message:'Saved to your account');
+  },1000);
+}
+async function pull(){
+  setSync('Syncing…');
+  const{data,error}=await sb.from('libraries').select('data').eq('user_id',user.id).maybeSingle();
+  if(error)return setSync('Sync error: '+error.message);
+  const cloud=data&&data.data&&Array.isArray(data.data.playlists)?data.data:null;
+  if(!cloud){D.owner=user.id;saveLocal();cloudPush();renderAll();return}   // first sign-in ever: upload this browser's playlists
+  const next={...D,...cloud,playlists:cloud.playlists.slice()};
+  let merged=false;
+  if(!D.owner){ // this browser had anonymous playlists: bring any non-empty ones along
+    const ids=new Set(next.playlists.map(p=>p.id));
+    const extra=D.playlists.filter(p=>p.songs.length&&!ids.has(p.id));
+    if(extra.length){next.playlists.push(...extra);merged=true}
+  }
+  next.owner=user.id;
+  if(playing)stop();
+  D=normalize(next);saveLocal();
+  if(merged)cloudPush();else setSync('Saved to your account');
+  renderAll();
+}
+async function signOut(){
+  if(playing)stop();
+  try{await sb.auth.signOut()}catch(e){}
+  user=null;D=normalize(freshLib());saveLocal();renderAll();
+}
+function note(t,good){$('aNote').textContent=t||'';$('aNote').className='note '+(t?(good?'good':'bad'):'')}
+function setMode(m){mode=m;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('aGo').textContent=m==='in'?'Sign in':'Create account';$('aPass').autocomplete=m==='in'?'current-password':'new-password';note('')}
+function showAuth(){$('auth').hidden=false;note('');setTimeout(()=>$('aEmail').focus(),50)}
+function hideAuth(){$('auth').hidden=true}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
+$('aClose').onclick=()=>{hideAuth();try{localStorage.setItem('blend.skip','1')}catch(e){}};
+$('aSkip').onclick=$('aClose').onclick;
+$('auth').addEventListener('keydown',e=>{if(e.key==='Escape')$('aClose').click();if(e.key==='Enter'&&e.target.tagName==='INPUT')$('aGo').click()});
+const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+$('aGo').onclick=async()=>{
+  const email=$('aEmail').value.trim(),password=$('aPass').value;
+  if(!emailOk(email))return note('Enter a valid email address.');
+  if(password.length<6)return note('Password needs at least 6 characters.');
+  $('aGo').disabled=true;note(mode==='in'?'Signing in…':'Creating your account…',true);
+  try{
+    if(mode==='in'){
+      const{error}=await sb.auth.signInWithPassword({email,password});
+      if(error)note(/confirm/i.test(error.message)?'Confirm your email first: check your inbox for the link from Blend (Supabase).':error.message==='Invalid login credentials'?'Wrong email or password.':error.message);
+    }else{
+      const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:HERE}});
+      if(error)note(error.message);
+      else if(!data.session)note('Almost there. We sent a confirmation link to '+email+'. Click it and you\'ll land back here signed in.',true);
+    }
+  }catch(e){note('Something went wrong. Try again.')}
+  $('aGo').disabled=false;
+};
+$('aLink').onclick=async()=>{
+  const email=$('aEmail').value.trim();if(!emailOk(email))return note('Type your email above first.');
+  $('aLink').disabled=true;
+  const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:HERE}});
+  note(error?error.message:'Check '+email+' for a sign-in link. Opening it signs you in here.',!error);
+  $('aLink').disabled=false;
+};
+if(sb){
+  sb.auth.onAuthStateChange((ev,session)=>{
+    const u=session?session.user:null;
+    if(u&&(!user||user.id!==u.id)){user=u;hideAuth();renderAcct();setTimeout(pull,0)}
+    else if(!u&&user){user=null;renderAcct()}
+    if(ev==='INITIAL_SESSION'&&!u){let skip=null;try{skip=localStorage.getItem('blend.skip')}catch(e){}if(!skip)showAuth()}
+  });
+}
+
+function renderAll(){renderAcct();renderSide();renderMain();bar(playing&&P[active]?P[active].getCurrentTime():0)}
 D.playlists.forEach(p=>p.songs.forEach(fillMeta));
 renderAll();
 }
