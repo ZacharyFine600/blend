@@ -87,6 +87,7 @@ input[type=range]{accent-color:var(--a);width:100%}
         <button class="big" id="plPlay" aria-label="Play playlist"></button>
         <button class="tog" id="shuf1">Shuffle</button>
         <button id="addBtn">+ Add song</button>
+        <button id="shareBtn">Share</button>
         <button class="ghost" id="delPl">Delete playlist</button>
       </div>
     </div>
@@ -232,6 +233,37 @@ input[type=range]{accent-color:var(--a);width:100%}
   </div>
 </div>
 
+<style>
+.sh-list{list-style:none;margin:14px 0;padding:0;max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.sh-list li{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;font-size:13px;color:var(--mute)}
+.sh-list img{width:44px;height:44px;border-radius:4px;object-fit:cover;background:#000}
+.sh-list b{display:block;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-link{display:flex;gap:8px;margin:14px 0 6px}.sh-link input{flex:1;font-size:13px}
+.ab h2{font:700 26px/1.1 "Space Grotesk";margin:2px 0 4px;letter-spacing:-.02em}
+.ab .kicker{font-size:12px;color:var(--a);font-weight:600}
+</style>
+<div class="auth" id="shareOut" hidden role="dialog" aria-modal="true" aria-labelledby="soT">
+  <div class="ab">
+    <button class="x" data-close aria-label="Close">✕</button>
+    <div class="kicker">Share playlist</div>
+    <h2 id="soT"></h2>
+    <p style="margin:0">Anyone with this link can listen and add it to their own Blend. No account needed.</p>
+    <div class="sh-link"><input type="text" id="soLink" readonly aria-label="Share link"><button class="go" id="soCopy" style="width:auto;padding:0 18px">Copy</button></div>
+    <div class="note" id="soNote"></div>
+    <button class="ghost lnk" id="soNative" hidden>Share via…</button>
+  </div>
+</div>
+<div class="auth" id="shareIn" hidden role="dialog" aria-modal="true" aria-labelledby="siT">
+  <div class="ab">
+    <button class="x" data-close aria-label="Close">✕</button>
+    <div class="kicker">Someone shared a playlist with you</div>
+    <h2 id="siT"></h2>
+    <p id="siMeta" style="margin:0"></p>
+    <ol class="sh-list" id="siList"></ol>
+    <button class="go" id="siAdd">▶ Add to my playlists &amp; play</button>
+    <button class="ghost lnk" id="siOnly">Just add it</button>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
@@ -488,6 +520,61 @@ function tick(){
 }
 setInterval(tick,200);
 
+// ---------- sharing: the whole playlist lives in the link (#p=…), compressed ----------
+const b64u={enc:u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');const s=atob(t+'==='.slice((t.length+3)%4));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
+const pipe=async(u8,stream)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer());
+async function packPl(p){
+  const o={v:1,n:p.name,s:p.songs.map(s=>[s.id,s.start,s.end,s.title||s.vtitle||'',s.artist||s.channel||''])};
+  const raw=new TextEncoder().encode(JSON.stringify(o));
+  if(window.CompressionStream){try{return 'z'+b64u.enc(await pipe(raw,new CompressionStream('deflate-raw')))}catch(e){}}
+  return 'j'+b64u.enc(raw);
+}
+async function unpackPl(t){
+  const kind=t[0],bytes=b64u.dec(t.slice(1));
+  const raw=kind==='z'?await pipe(bytes,new DecompressionStream('deflate-raw')):bytes;
+  const o=JSON.parse(new TextDecoder().decode(raw));
+  const str=(v,n)=>String(v??'').slice(0,n);
+  const songs=(Array.isArray(o.s)?o.s:[]).filter(a=>Array.isArray(a)&&/^[\w-]{11}$/.test(a[0])&&isFinite(a[1])&&isFinite(a[2])&&+a[2]>+a[1])
+    .slice(0,500).map(a=>({uid:uid(),id:a[0],start:+a[1],end:+a[2],title:str(a[3],200),artist:str(a[4],200),vtitle:'',channel:''}));
+  if(!songs.length)throw new Error('empty');
+  return{id:uid(),name:str(o.n,120)||'Shared playlist',songs};
+}
+const closeModal=el=>{el.hidden=true};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.closest('.auth')));
+['shareOut','shareIn'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Escape')closeModal($(id))}));
+$('shareBtn').onclick=async()=>{
+  const p=curPl();if(!p.songs.length){msg('Add a song before sharing this playlist.');return}
+  const link=HERE+'#p='+await packPl(p);
+  $('soT').textContent=p.name;$('soLink').value=link;$('soNote').textContent='';$('soCopy').textContent='Copy';
+  $('soNative').hidden=!navigator.share;$('shareOut').hidden=false;$('soLink').select();
+};
+$('soCopy').onclick=()=>{const v=$('soLink').value;
+  (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>{$('soCopy').textContent='Copied ✓';$('soNote').className='note good';$('soNote').textContent='Link copied. Paste it anywhere.'},
+  ()=>{$('soLink').select();$('soNote').className='note';$('soNote').textContent='Press ⌘C / Ctrl+C to copy.'})};
+$('soNative').onclick=()=>{navigator.share({title:'Blend: '+$('soT').textContent,text:'Listen to my Blend playlist “'+$('soT').textContent+'”',url:$('soLink').value}).catch(()=>{})};
+
+let incomingShare=null;const hadShare=/^#p=/.test(location.hash);
+async function readShare(){
+  const m=location.hash.match(/^#p=([\w-]+)$/);if(!m)return;
+  try{incomingShare=await unpackPl(m[1])}catch(e){msg('That share link is broken or incomplete. Ask for the link again.');incomingShare=null}
+  history.replaceState(null,'',HERE);
+  if(!incomingShare)return;
+  const p=incomingShare,tot=p.songs.reduce((a,s)=>a+s.end-s.start,0);
+  $('auth').hidden=true;
+  $('siT').textContent=p.name;$('siMeta').textContent=`${p.songs.length} song${p.songs.length===1?'':'s'} · ${fmtLong(tot)}`;
+  $('siList').innerHTML=p.songs.map(s=>`<li><img src="${thumb(s.id)}" alt=""><div><b>${esc(s.title||'YouTube video')}</b>${esc(s.artist)}</div><span>${fmt(s.end-s.start)}</span></li>`).join('');
+  $('shareIn').hidden=false;
+}
+function acceptShare(play){
+  const p=incomingShare;if(!p)return;incomingShare=null;
+  D.playlists.push(p);D.cur=p.id;$('shareIn').hidden=true;
+  p.songs.forEach(fillMeta);save();renderAll();
+  if(play)playSong(p,p.songs[0].uid);
+}
+$('siAdd').onclick=()=>acceptShare(true);$('siOnly').onclick=()=>acceptShare(false);
+window.addEventListener('hashchange',readShare);
+
 // ---------- accounts + cloud sync (Supabase) ----------
 const SB_URL='https://ikumkltckqptkcmesbke.supabase.co',SB_KEY='sb_publishable_vdWhhJaSnE1FSob1GqRD-g_iucG1h8d';
 const HERE=location.origin+location.pathname;
@@ -578,13 +665,14 @@ if(sb){
     const u=session?session.user:null;
     if(u&&(!user||user.id!==u.id)){user=u;hideAuth();renderAcct();setTimeout(pull,0)}
     else if(!u&&user){user=null;renderAcct()}
-    if(ev==='INITIAL_SESSION'&&!u){let skip=null;try{skip=localStorage.getItem('blend.skip')}catch(e){}if(!skip)showAuth()}
+    if(ev==='INITIAL_SESSION'&&!u&&!hadShare){let skip=null;try{skip=localStorage.getItem('blend.skip')}catch(e){}if(!skip)showAuth()}
   });
 }
 
 function renderAll(){renderAcct();renderSide();renderMain();bar(playing&&P[active]?P[active].getCurrentTime():0)}
 D.playlists.forEach(p=>p.songs.forEach(fillMeta));
 renderAll();
+readShare();
 }
 </script>
 </body>
