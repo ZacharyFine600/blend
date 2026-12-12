@@ -312,6 +312,9 @@ body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;fon
     </ul>
     <div class="note" id="proNote"></div>
     <button class="go" id="proBuy">Unlock Pro for $9.99</button>
+    <details id="codeBox" style="margin-top:12px"><summary style="cursor:pointer;color:var(--mute);font-size:13px">Have a code?</summary>
+      <div class="sh-link" style="margin:8px 0 0"><input type="text" id="codeIn" placeholder="BLEND-XXXX-XXXX" autocomplete="off" aria-label="Promo code" style="text-transform:uppercase"><button id="codeGo">Redeem</button></div>
+    </details>
     <p style="font-size:12px;margin:12px 0 0">Listening is always free. Pro pays for the tools that make building mixes fast.</p>
   </div>
 </div>
@@ -801,6 +804,21 @@ $('proBuy').onclick=()=>{
   if(!PAY_LINK){$('proNote').className='note good';$('proNote').textContent='Payments open very soon. Check back shortly!';return}
   location.href=PAY_LINK+'?client_reference_id='+encodeURIComponent(user.id)+'&prefilled_email='+encodeURIComponent(user.email||'');
 };
+$('codeGo').onclick=async()=>{
+  const code=$('codeIn').value.trim().toUpperCase(),say=(t,g)=>{$('proNote').className='note '+(g?'good':'bad');$('proNote').textContent=t};
+  if(!code)return say('Type your code first.');
+  if(!sb)return say('Accounts are unavailable right now. Try again shortly.');
+  if(!user){$('proM').hidden=true;showAuth();setMode('up');note('Sign in or create a free account, then redeem your code. It ties Pro to you.',true);return}
+  $('codeGo').disabled=true;say('Checking…',true);
+  const{data,error}=await sb.rpc('redeem_code',{p_code:code});
+  $('codeGo').disabled=false;
+  if(error)return say('Couldn\'t check that code. Try again.');
+  if(!data)return say('That code isn\'t valid or has already been used.');
+  setPro(true);$('proM').hidden=true;$('codeIn').value='';
+  msg('<b>Welcome to Blend Pro.</b> Your playlists now save to your account.');
+  await pull();renderAll();
+};
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('codeGo').click()});
 function checkReturn(){
   const q=new URLSearchParams(location.search);if(q.get('pro')!=='1')return;
   history.replaceState(null,'',HERE+location.hash);
