@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0e0f13">
 <title>Blend: mix the best moments of YouTube sets</title>
@@ -28,7 +28,7 @@
 :root{--bg:#0e0f13;--panel:#16181f;--hi:#1f222b;--line:#262934;--ink:#eef0f5;--mute:#8b90a0;--a:#ff5a36;--b:#36c2ff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top);padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 button{font:600 14px Inter,sans-serif;border:0;border-radius:999px;padding:0 16px;min-height:40px;background:#2a2d38;color:var(--ink);cursor:pointer}
 button:hover{background:#353946}button:focus-visible,input:focus-visible{outline:2px solid var(--b);outline-offset:2px}
 button.ghost{background:transparent;color:var(--mute)}button.ghost:hover{color:var(--ink);background:transparent}
@@ -36,7 +36,7 @@ button.tog.on{color:var(--a);background:#ff5a3622}
 svg{width:18px;height:18px;fill:currentColor;vertical-align:middle}
 input[type=text]{width:100%;font:16px Inter,sans-serif;background:#0b0c10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
 input[type=range]{accent-color:var(--a);width:100%}
-.app{display:grid;grid-template-columns:240px minmax(0,1fr) 330px;gap:8px;padding:8px;height:calc(100vh - 92px)}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr) 330px;gap:8px;padding:8px;height:calc(100vh - 92px - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
 .app>*{background:var(--panel);border-radius:12px;overflow:auto}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -241,7 +241,7 @@ body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;fon
 </div>
 
 <style>
-.bar{position:fixed;left:0;right:0;bottom:0;height:84px;background:#000;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:center;padding:0 16px;z-index:5}
+.bar{position:fixed;left:0;right:0;bottom:0;height:calc(84px + env(safe-area-inset-bottom));background:#000;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:center;padding:0 16px env(safe-area-inset-bottom);z-index:5}
 .np{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center}
 .np img{width:56px;height:56px;border-radius:6px;object-fit:cover;background:#1a1c22}
 .np .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.np .s{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -258,13 +258,13 @@ body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;fon
 .track .pg{position:absolute;inset:0 auto 0 0;background:var(--ink)}
 .track .fz{position:absolute;inset:0 0 0 auto;background:repeating-linear-gradient(45deg,#36c2ff99 0 4px,transparent 4px 8px)}
 .vol{display:flex;gap:8px;align-items:center;justify-content:flex-end;color:var(--mute)}.vol input{max-width:130px}
-@media(max-width:700px){.bar{grid-template-columns:1fr auto;height:auto;padding:10px 12px}.vol{display:none}.ctr{grid-column:1/-1;grid-row:2}.np{grid-template-columns:44px 1fr}.np img{width:44px;height:44px}body{padding-bottom:130px}.app{height:auto}}
+@media(max-width:700px){.bar{grid-template-columns:1fr auto;height:auto;padding:10px 12px max(10px,env(safe-area-inset-bottom))}.vol{display:none}.ctr{grid-column:1/-1;grid-row:2}.np{grid-template-columns:44px 1fr}.np img{width:44px;height:44px}body{padding-bottom:calc(130px + env(safe-area-inset-bottom))}.app{height:auto}}
 </style>
 <style>
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:30;background:#f2f3f7;color:#111;border-radius:12px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 40px #000a;max-width:min(560px,calc(100vw - 24px));font-size:14px;animation:tin .2s ease-out}
 .toast[hidden]{display:none}.toast button{background:#111;color:#fff;min-height:34px;padding:0 14px;flex:none}.toast button[hidden]{display:none}
 @keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
-@media(max-width:700px){.toast{bottom:150px}}
+@media(max-width:700px){.toast{bottom:calc(150px + env(safe-area-inset-bottom))}}
 </style>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastT"></span><button id="toastA" hidden></button></div>
 <footer class="bar">
@@ -283,7 +283,7 @@ body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;fon
 </footer>
 
 <style>
-.auth{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 20% 10%,#ff5a3640,transparent 50%),radial-gradient(circle at 85% 90%,#36c2ff33,transparent 50%),#0e0f13f2;backdrop-filter:blur(6px)}
+.auth{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(circle at 20% 10%,#ff5a3640,transparent 50%),radial-gradient(circle at 85% 90%,#36c2ff33,transparent 50%),#0e0f13f2;backdrop-filter:blur(6px)}
 .auth[hidden]{display:none}
 .ab{position:relative;width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 26px;box-shadow:0 30px 80px #000a}
 .ab .brand{font:700 40px "Space Grotesk";letter-spacing:-.03em;padding:0}
