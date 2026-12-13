@@ -5,7 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0e0f13">
-<title>Blend</title>
+<title>Blend: mix the best moments of YouTube sets</title>
+<meta name="description" content="Cut your favorite moments out of YouTube DJ sets and play them back to back with smooth crossfades. Free to listen.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Blend">
+<meta property="og:title" content="Blend: mix the best moments of YouTube sets">
+<meta property="og:description" content="Cut your favorite moments out of YouTube DJ sets and play them back to back with smooth crossfades.">
+<meta property="og:url" content="https://blendsets.vercel.app/">
+<meta property="og:image" content="https://blendsets.vercel.app/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://blendsets.vercel.app/og.png">
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blend">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -44,17 +60,17 @@ input[type=range]{accent-color:var(--a);width:100%}
 #acct .ac{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;padding:8px 10px;border-radius:10px;background:var(--hi)}
 #acct .who{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #acct .sy{grid-column:1;font-size:11px;color:var(--mute)}#acct .ac button{grid-row:1/3;grid-column:2;min-height:32px;padding:0 10px;font-size:12px}
+.legal{margin:12px 0 0;line-height:1.5;font-size:12px}.legal a{color:var(--mute)}
+.top{display:flex;flex-direction:column;gap:10px}.plrow{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
 .sset textarea{width:100%;min-height:80px;background:#0b0c10;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:11px ui-monospace,monospace;margin-top:6px}
 </style>
 <aside class="side">
-  <div class="brand">Blend</div>
-  <div id="acct"></div>
-  <button id="newPl">+ New playlist</button>
-  <nav id="pls"></nav>
+  <div class="top"><div class="brand">Blend</div><div id="acct"></div></div>
+  <div class="plrow"><button id="newPl" aria-label="New playlist">+ New playlist</button><nav id="pls" aria-label="Playlists"></nav></div>
   <div class="sset">
     <div class="r"><span>Crossfade</span><b id="fv">15 s</b></div>
     <input type="range" id="fade" min="0" max="30" step="1" aria-label="Crossfade seconds">
-    <p style="margin:12px 0 0;line-height:1.5">Free, forever. No ads, no tracking. Signed in, your playlists are saved to your account so only you can see them; otherwise they stay in this browser. Blend uses YouTube API Services: by playing videos you agree to the <a href="https://www.youtube.com/t/terms" style="color:var(--mute)">YouTube Terms of Service</a>; see the <a href="https://policies.google.com/privacy" style="color:var(--mute)">Google Privacy Policy</a>.</p>
+    <p class="legal">Listening is free. Blend uses YouTube API Services: playing videos means you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms</a>. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</p>
     <details><summary>Backup / move playlists</summary>
       <textarea id="io" aria-label="Playlist backup text"></textarea>
       <div style="display:flex;gap:6px;margin-top:6px"><button id="cp">Copy</button><button id="ld">Load</button></div>
@@ -73,10 +89,31 @@ input[type=range]{accent-color:var(--a);width:100%}
 .plname:hover{background:#ffffff0d}
 .meta{color:var(--mute);font-size:14px;margin:4px 0 16px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.more{position:relative}
+.menu{position:absolute;left:0;top:calc(100% + 6px);z-index:8;min-width:240px;background:#23262f;border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 18px 50px #000a;display:flex;flex-direction:column}
+.menu[hidden]{display:none}.menu button{background:transparent;border-radius:8px;text-align:left;justify-content:flex-start;font-weight:500}
+.menu button:hover{background:var(--hi)}.menu .danger{color:#ff8a70}
+.welcome{margin:16px 24px 0;padding:22px;border-radius:14px;background:linear-gradient(135deg,#ff5a3626,#36c2ff1f);border:1px solid var(--line);position:relative}
+.welcome[hidden]{display:none}
+.welcome h2{font:700 clamp(24px,3.4vw,34px)/1.1 "Space Grotesk";letter-spacing:-.02em;margin:0 0 6px}
+.welcome p{color:var(--mute);margin:0 0 16px;max-width:60ch}
+.steps{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;counter-reset:s}
+.steps li{background:#0b0c10aa;border-radius:10px;padding:12px;font-size:14px;counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--a);color:#000;font-weight:700;font-size:12px;margin-bottom:8px}
+.welcome .wx{position:absolute;top:10px;right:10px;width:36px;padding:0;background:transparent;color:var(--mute)}
+.welcome .go2{background:var(--a);color:#000}
+@media(max-width:600px){.steps{grid-template-columns:1fr}}
 .big{width:56px;height:56px;padding:0;background:var(--a);color:#000}.big:hover{background:#ff7352;transform:scale(1.04)}.big svg{width:24px;height:24px}
 </style>
 <main class="main">
   <div id="msg"></div>
+  <section class="welcome" id="welcome" hidden aria-labelledby="wT">
+    <button class="wx" id="wClose" aria-label="Dismiss">✕</button>
+    <h2 id="wT">Your favorite moments, mixed.</h2>
+    <p>Grab the best parts of YouTube DJ sets and play them back to back, blending smoothly from one to the next.</p>
+    <ol class="steps"><li>Paste a YouTube link</li><li>Set where the song starts and ends</li><li>Press play. Blend crossfades into the next one</li></ol>
+    <div class="acts"><button class="go2" id="wAdd">+ Add your first song</button><button id="wIn">Sign in</button></div>
+  </section>
   <section class="plhead">
     <div class="cover" id="cover"></div>
     <div style="flex:1">
@@ -88,9 +125,12 @@ input[type=range]{accent-color:var(--a);width:100%}
         <button class="tog" id="shuf1">Shuffle</button>
         <button id="addBtn">+ Add song</button>
         <button id="shareBtn">Share</button>
-        <button id="importBtn" class="pro-f">Import tracklist</button>
-        <button id="orderBtn" class="pro-f">Smart order</button>
-        <button class="ghost" id="delPl">Delete playlist</button>
+        <div class="more"><button id="moreBtn" aria-haspopup="menu" aria-expanded="false">More ▾</button>
+          <div class="menu" id="moreMenu" role="menu" hidden>
+            <button id="importBtn" class="pro-f" role="menuitem">Import tracklist</button>
+            <button id="orderBtn" class="pro-f" role="menuitem">Smart order by BPM &amp; key</button>
+            <button id="delPl" class="danger" role="menuitem">Delete playlist</button>
+          </div></div>
       </div>
     </div>
   </section>
@@ -140,7 +180,12 @@ body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;fon
 .ra button{min-height:32px;padding:0 9px;font-size:12px;background:transparent;color:var(--mute)}.ra button:hover{color:var(--ink);background:#ffffff14}
 .empty{color:var(--mute);text-align:center;padding:50px 20px}
 .empty b{display:block;color:var(--ink);font:700 22px "Space Grotesk";margin-bottom:6px}
-@media(max-width:760px){.thead,.tr{grid-template-columns:28px 44px minmax(0,1fr) 56px}.clip,.thead .h-clip,.thead .h-act{display:none}.ra{grid-column:2/-1;opacity:1;justify-content:flex-start}.tr{padding:6px 10px}.tr img{width:44px;height:44px}}
+.rowmore{display:none}
+@media(max-width:760px){.thead,.tr{grid-template-columns:24px 44px minmax(0,1fr) 44px 36px;gap:10px}.clip,.thead .h-clip{display:none}.thead .h-act{display:block}
+ .tr{padding:6px 8px}.tr img{width:44px;height:44px}.len{font-size:12px}
+ .rowmore{display:block;width:36px;min-height:36px;padding:0;background:transparent;color:var(--mute);font-size:18px}
+ .ra{display:none;grid-column:1/-1;opacity:1;justify-content:flex-start;padding:0 0 4px 34px}.tr.open .ra{display:flex}.tr.open{background:var(--hi)}
+ .num .n{display:inline!important}.num button{display:none!important}}
 </style>
   <div class="thead"><span class="num">#</span><span></span><span>Title</span><span class="h-clip">Clip from video</span><span class="len">Length</span><span class="h-act"></span></div>
   <ol id="tracks"></ol>
@@ -160,11 +205,34 @@ body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;fon
 .nx{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;background:var(--hi);border-radius:8px;padding:8px}
 .nx img{width:48px;height:48px;border-radius:4px;object-fit:cover}
 @media(max-width:1100px){.app{grid-template-columns:220px minmax(0,1fr);height:auto}.nowp{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}.nowp h3,.nowp .xf,.nowp .upw{grid-column:1/-1}.deck{margin:0}}
-@media(max-width:700px){.app{grid-template-columns:1fr}.side{flex-direction:column}#pls{flex-direction:row;overflow-x:auto}.pl{min-width:190px}.nowp{grid-template-columns:1fr 1fr}.plhead{flex-direction:column;align-items:flex-start}}
+@media(max-width:700px){
+ .app{display:flex;flex-direction:column;height:auto;padding:6px;gap:6px}
+ .app>.side{display:contents}
+ .top{order:1;flex-direction:row;align-items:center;justify-content:space-between;padding:6px 4px}
+ .top .brand{font-size:26px;padding:0 4px}#acct{max-width:62%}#acct .signin{width:auto;min-height:36px;font-size:13px}
+ #acct .ac{padding:6px 8px}#acct .sy{display:none}
+ .plrow{order:2;flex-direction:row;overflow-x:auto;gap:6px;padding:0 2px 4px;scrollbar-width:none;flex:none}
+ .plrow::-webkit-scrollbar{display:none}
+ #newPl{flex:none;min-height:48px;width:48px;padding:0;font-size:0}#newPl::before{content:"+";font-size:22px}
+ #pls{flex-direction:row;gap:6px;flex:none}
+ .pl{flex:none;min-width:0;grid-template-columns:32px auto auto;min-height:48px;padding:6px 12px 6px 8px;background:var(--panel)}
+ .pl .mini{width:32px;height:32px}.pl.on{background:var(--hi);box-shadow:inset 0 0 0 1px var(--a)}
+ .main{order:3;overflow:visible}
+ .nowp{order:4;display:block}
+ .nowp:not(.fading) .deck:not(.act){display:none}
+ .sset{order:5;background:var(--panel);border-radius:12px;padding:14px;border:0}
+ .plhead{flex-direction:row;align-items:center;gap:14px;padding:18px 14px 14px;flex-wrap:wrap}
+ .cover{width:92px}.plname{font-size:28px}.meta{margin-bottom:10px}
+ .plhead>div:last-child{flex:1 1 180px}
+ .acts{gap:6px}.acts button{min-height:38px;padding:0 13px}.big{width:48px!important;height:48px!important;padding:0!important}
+ .welcome{margin:10px 10px 0;padding:18px}
+ .form{margin:0 10px 14px}
+ .menu{left:auto;right:0}
+}
 </style>
 <aside class="nowp">
   <h3>Now playing</h3>
-  <div class="deck" id="dA"><div class="lab"><span>Deck A</span><span id="vA">vol 0</span></div><div class="vid"><div id="pA"></div></div></div>
+  <div class="deck act" id="dA"><div class="lab"><span>Deck A</span><span id="vA">vol 0</span></div><div class="vid"><div id="pA"></div></div></div>
   <div class="deck" id="dB"><div class="lab"><span>Deck B</span><span id="vB">vol 0</span></div><div class="vid"><div id="pB"></div></div></div>
   <div class="xf"><i id="xfk"></i></div>
   <div class="upw"><div class="upn">Up next</div><div id="upnext" class="upn">Nothing queued</div></div>
@@ -191,6 +259,13 @@ body:not(.is-pro) .pro-f::after{content:"PRO";margin-left:7px;font-size:10px;fon
 .vol{display:flex;gap:8px;align-items:center;justify-content:flex-end;color:var(--mute)}.vol input{max-width:130px}
 @media(max-width:700px){.bar{grid-template-columns:1fr auto;height:auto;padding:10px 12px}.vol{display:none}.ctr{grid-column:1/-1;grid-row:2}.np{grid-template-columns:44px 1fr}.np img{width:44px;height:44px}body{padding-bottom:130px}.app{height:auto}}
 </style>
+<style>
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:30;background:#f2f3f7;color:#111;border-radius:12px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 40px #000a;max-width:min(560px,calc(100vw - 24px));font-size:14px;animation:tin .2s ease-out}
+.toast[hidden]{display:none}.toast button{background:#111;color:#fff;min-height:34px;padding:0 14px;flex:none}.toast button[hidden]{display:none}
+@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
+@media(max-width:700px){.toast{bottom:150px}}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastT"></span><button id="toastA" hidden></button></div>
 <footer class="bar">
   <div class="np"><img id="npi" alt=""><div><div class="t" id="npt">Nothing playing</div><div class="s" id="nps">Pick a song to start</div></div></div>
   <div class="ctr">
@@ -417,6 +492,12 @@ const thumb=id=>/^[\w-]{11}$/.test(id)?`https://i.ytimg.com/vi/${id}/mqdefault.j
 const tName=s=>s.title||s.vtitle||'YouTube video';
 const tArt=s=>s.artist||s.channel||'';
 const msg=t=>{$('msg').style.display=t?'block':'none';$('msg').innerHTML=t||''};
+let toastT=0;
+function toast(text,label,fn,ms){
+  clearTimeout(toastT);$('toastT').textContent=text;const b=$('toastA');
+  b.hidden=!label;b.textContent=label||'';b.onclick=()=>{$('toast').hidden=true;fn&&fn()};
+  $('toast').hidden=false;toastT=setTimeout(()=>{$('toast').hidden=true},ms||(label?7000:3500));
+}
 async function fetchMeta(id){try{const r=await fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+id));const j=await r.json();return j&&j.title?{title:j.title,channel:j.author_name||''}:null}catch(e){return null}}
 function fillMeta(s){if(s.vtitle)return;fetchMeta(s.id).then(m=>{if(!m)return;D.playlists.forEach(p=>p.songs.forEach(x=>{if(x.id===s.id&&!x.vtitle){x.vtitle=m.title;x.channel=m.channel}}));save();renderAll()})}
 if(location.protocol==='file:')msg('<b>YouTube blocks videos when this file is opened directly.</b> Use the live site instead.');
@@ -447,19 +528,31 @@ function renderMain(){
   $('cover').innerHTML=(ids.length>=4?ids:ids.slice(0,1)).map(id=>`<img src="${thumb(id)}" alt="">`).join('');
   const here=playing&&playPl===p&&!paused;
   $('plPlay').innerHTML=here?IC.pause:IC.play;
-  $('shuf1').classList.toggle('on',D.shuffle);$('shuf').classList.toggle('on',D.shuffle);$('rep').classList.toggle('on',D.repeat);
+  $('shuf1').classList.toggle('on',!!D.shuffle);$('shuf').classList.toggle('on',!!D.shuffle);$('rep').classList.toggle('on',!!D.repeat);
   const cu=playing&&playPl===p?queue[pos]:null;
   $('tracks').innerHTML=p.songs.length?p.songs.map((s,i)=>`<li class="tr ${s.uid===cu?'cur':''}" draggable="true" data-u="${esc(s.uid)}">
 <span class="num"><span class="n">${s.uid===cu&&!paused?'▶':i+1}</span><button data-a="play" aria-label="Play">${IC.play}</button></span>
 <img src="${thumb(s.id)}" alt="" loading="lazy">
 <div><div class="nm">${esc(tName(s))}</div><div class="ar">${esc(tArt(s))}</div></div>
 <span class="clip">${fmt(s.start)} – ${fmt(s.end)}</span><span class="len">${fmt(s.end-s.start)}</span>
-<span class="ra"><button data-a="up" aria-label="Move up">↑</button><button data-a="dn" aria-label="Move down">↓</button><button data-a="ed">Edit</button><button data-a="rm" aria-label="Remove">✕</button></span></li>`).join('')
+<button class="rowmore" data-a="more" aria-label="Song options">⋯</button><span class="ra"><button data-a="up" aria-label="Move up">↑</button><button data-a="dn" aria-label="Move down">↓</button><button data-a="ed">Edit</button><button data-a="rm" aria-label="Remove">✕</button></span></li>`).join('')
   :'<div class="empty"><b>Let\'s find something for your playlist</b>Press “+ Add song”, paste a YouTube link, and set where the song starts and ends in the video.</div>';
 }
 $('plName').onchange=()=>{curPl().name=$('plName').value.trim()||'Untitled playlist';save();renderAll()};
-$('delPl').onclick=()=>{const p=curPl();if(p.songs.length&&!confirm(`Delete “${p.name}” and its ${p.songs.length} songs?`))return;
-  if(playPl===p)stop();D.playlists=D.playlists.filter(x=>x!==p);if(!D.playlists.length)D.playlists.push({id:uid(),name:'My playlist',songs:[]});D.cur=D.playlists[0].id;save();renderAll()};
+$('delPl').onclick=()=>{const p=curPl(),i=D.playlists.indexOf(p);closeMenu();
+  if(playPl===p)stop();D.playlists=D.playlists.filter(x=>x!==p);const filler=!D.playlists.length;if(filler)D.playlists.push({id:uid(),name:'My playlist',songs:[]});D.cur=D.playlists[0].id;save();renderAll();
+  toast('Deleted “'+p.name+'”','Undo',()=>{if(filler&&!D.playlists[0].songs.length)D.playlists=[];D.playlists.splice(Math.min(i,D.playlists.length),0,p);D.cur=p.id;save();renderAll()})};
+// "More" menu
+function closeMenu(){$('moreMenu').hidden=true;$('moreBtn').setAttribute('aria-expanded','false')}
+$('moreBtn').onclick=e=>{e.stopPropagation();const open=$('moreMenu').hidden;$('moreMenu').hidden=!open;$('moreBtn').setAttribute('aria-expanded',String(open))};
+document.addEventListener('click',e=>{if(!e.target.closest('.more'))closeMenu()});
+$('moreMenu').addEventListener('click',()=>setTimeout(closeMenu,0));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+// first-visit welcome card (no forced sign-in popup)
+function renderWelcome(){let seen=null;try{seen=localStorage.getItem('blend.welcomed')}catch(e){}
+  $('welcome').hidden=!!seen||D.playlists.some(p=>p.songs.length)}
+const dismissWelcome=()=>{try{localStorage.setItem('blend.welcomed','1')}catch(e){}$('welcome').hidden=true};
+$('wClose').onclick=dismissWelcome;$('wAdd').onclick=()=>{dismissWelcome();openForm()};$('wIn').onclick=()=>showAuth();
 $('plPlay').onclick=()=>{const p=curPl();if(!p.songs.length)return openForm();
   if(playing&&playPl===p)return togglePause();
   const first=D.shuffle?p.songs[Math.floor(Math.random()*p.songs.length)]:p.songs[0];playSong(p,first.uid)};
@@ -472,9 +565,10 @@ const tl=$('tracks');
 tl.addEventListener('click',e=>{
   const li=e.target.closest('.tr');if(!li)return;const p=curPl(),u=li.dataset.u,i=p.songs.findIndex(s=>s.uid===u);if(i<0)return;
   const b=e.target.closest('button'),a=b?b.dataset.a:'play';
+  if(a==='more'){const was=li.classList.contains('open');tl.querySelectorAll('.tr.open').forEach(x=>x.classList.remove('open'));li.classList.toggle('open',!was);return}
   if(a==='play')return playSong(p,u);
-  if(a==='ed')return openForm(p.songs[i]);
-  if(a==='rm'){p.songs.splice(i,1)}
+  if(a==='ed'){openForm(p.songs[i]);if(isPro())openEditor();return}
+  if(a==='rm'){const [gone]=p.songs.splice(i,1);toast('Removed “'+tName(gone)+'”','Undo',()=>{p.songs.splice(Math.min(i,p.songs.length),0,gone);changed(p)})}
   if(a==='up'&&i>0)[p.songs[i-1],p.songs[i]]=[p.songs[i],p.songs[i-1]];
   if(a==='dn'&&i<p.songs.length-1)[p.songs[i+1],p.songs[i]]=[p.songs[i],p.songs[i+1]];
   changed(p);
@@ -623,6 +717,7 @@ function tick(){
   else p.setVolume(D.master);
   $('xfk').style.left=`calc(${(active===0?f:1-f)*100}% - 2px)`;
   $('dA').classList.toggle('on',active===0||nextStarted);$('dB').classList.toggle('on',active===1||nextStarted);
+  $('dA').classList.toggle('act',active===0);$('dB').classList.toggle('act',active===1);document.querySelector('.nowp').classList.toggle('fading',nextStarted);
   $('vA').textContent='vol '+P[0].getVolume();$('vB').textContent='vol '+P[1].getVolume();
   bar(t);
   if(t>=curEnd){
@@ -659,7 +754,7 @@ const closeModal=el=>{el.hidden=true};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.closest('.auth')));
 ['shareOut','shareIn','proM','ed','imp'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Escape')closeModal($(id))}));
 $('shareBtn').onclick=async()=>{
-  const p=curPl();if(!p.songs.length){msg('Add a song before sharing this playlist.');return}
+  const p=curPl();if(!p.songs.length){toast('Add a song before sharing this playlist.');return}
   const link=HERE+'#p='+await packPl(p);
   $('soT').textContent=p.name;$('soLink').value=link;$('soNote').textContent='';$('soCopy').textContent='Copy';
   $('soNative').hidden=!navigator.share;$('shareOut').hidden=false;$('soLink').select();
@@ -780,9 +875,8 @@ $('aLink').onclick=async()=>{
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
     const u=session?session.user:null;
-    if(u&&(!user||user.id!==u.id)){user=u;hideAuth();renderAcct();setTimeout(afterSignIn,0)}
+    if(u&&(!user||user.id!==u.id)){const fresh=ev==='SIGNED_IN'&&!$('auth').hidden;user=u;hideAuth();renderAcct();setTimeout(afterSignIn,0);if(fresh)toast('Signed in as '+(u.email||'you'))}
     else if(!u&&user){user=null;renderAcct()}
-    if(ev==='INITIAL_SESSION'&&!u&&!hadShare){let skip=null;try{skip=localStorage.getItem('blend.skip')}catch(e){}if(!skip)showAuth()}
   });
 }
 
@@ -815,17 +909,17 @@ $('codeGo').onclick=async()=>{
   if(error)return say('Couldn\'t check that code. Try again.');
   if(!data)return say('That code isn\'t valid or has already been used.');
   setPro(true);$('proM').hidden=true;$('codeIn').value='';
-  msg('<b>Welcome to Blend Pro.</b> Your playlists now save to your account.');
+  (msg(''),toast('Welcome to Blend Pro. Your playlists now save to your account.'));
   await pull();renderAll();
 };
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('codeGo').click()});
 function checkReturn(){
   const q=new URLSearchParams(location.search);if(q.get('pro')!=='1')return;
   history.replaceState(null,'',HERE+location.hash);
-  if(isPro())return msg('<b>Welcome to Blend Pro.</b> Your playlists now save to your account.');
+  if(isPro())return (msg(''),toast('Welcome to Blend Pro. Your playlists now save to your account.'));
   msg('Finishing your upgrade…');let n=0;
   const iv=setInterval(async()=>{n++;try{await fetchPro()}catch(e){}
-    if(isPro()){clearInterval(iv);msg('<b>Welcome to Blend Pro.</b> Your playlists now save to your account.');await pull();renderAll()}
+    if(isPro()){clearInterval(iv);msg('');toast('Welcome to Blend Pro. Your playlists now save to your account.');await pull();renderAll()}
     else if(n>16){clearInterval(iv);msg('Your payment went through, but Pro hasn\'t switched on yet. Reload in a minute.')}},2500);
 }
 $('msg').addEventListener('click',e=>{if(e.target.id==='msgPro'){e.preventDefault();showPro()}});
@@ -946,22 +1040,22 @@ $('impAdd').onclick=()=>{
   const p=curPl();
   pick.forEach(x=>p.songs.push({uid:uid(),id:r.id,start:x.t,end:x.end,title:x.title,artist:x.artist,vtitle:'',channel:''}));
   $('imp').hidden=true;$('impTxt').value='';changed(p);
-  msg(`Added ${pick.length} songs.`+(pick.some(x=>x.guess)?' The last song\'s end is a guess (5 min). Edit it if needed.':''));
+  toast(`Added ${pick.length} songs.`+(pick.some(x=>x.guess)?' The last song\'s end is a guess (5 min).':''));
 };
 
 // ----- smart order (BPM + Camelot key) -----
 const cam=k=>{const m=/^(\d+)([AB])$/.exec(k||'');return m?{n:+m[1],l:m[2]}:null};
 function keyCost(a,b){a=cam(a);b=cam(b);if(!a||!b)return 1.5;if(a.n===b.n)return a.l===b.l?0:0.5;const d=Math.min((a.n-b.n+12)%12,(b.n-a.n+12)%12);return a.l===b.l&&d===1?0.5:3}
 $('orderBtn').onclick=gate('Smart order is part of Pro',()=>{
-  const p=curPl(),has=p.songs.filter(s=>s.bpm>0),rest=p.songs.filter(s=>!(s.bpm>0));
-  if(has.length<2)return msg('Smart order needs a BPM on at least 2 songs. Open each song in the clip editor and tap along.');
+  const p=curPl(),prevOrder=p.songs.slice(),has=p.songs.filter(s=>s.bpm>0),rest=p.songs.filter(s=>!(s.bpm>0));
+  if(has.length<2)return toast('Smart order needs a BPM on at least 2 songs. Open a song\'s Edit and tap along.');
   const left=has.slice().sort((a,b)=>a.bpm-b.bpm),out=[left.shift()];
   while(left.length){const c=out[out.length-1];let bi=0,bc=Infinity;left.forEach((s,i)=>{const cost=Math.abs(s.bpm-c.bpm)+keyCost(c.key,s.key);if(cost<bc){bc=cost;bi=i}});out.push(left.splice(bi,1)[0])}
   p.songs=[...out,...rest];changed(p);
-  msg(`Ordered ${has.length} songs by BPM and key.`+(rest.length?` ${rest.length} without a BPM went to the end.`:''));
+  const before=prevOrder;toast(`Ordered ${has.length} songs by BPM and key.`+(rest.length?` ${rest.length} without a BPM went last.`:''),'Undo',()=>{p.songs=before;changed(p)});
 });
 
-function renderAll(){renderAcct();renderSide();renderMain();bar(playing&&P[active]?P[active].getCurrentTime():0)}
+function renderAll(){renderAcct();renderSide();renderMain();renderWelcome();bar(playing&&P[active]?P[active].getCurrentTime():0)}
 D.playlists.forEach(p=>p.songs.forEach(fillMeta));
 renderAll();
 readShare();
