@@ -70,6 +70,7 @@ input[type=range]{accent-color:var(--a);width:100%}
   <div class="sset">
     <div class="r"><span>Crossfade</span><b id="fv">15 s</b></div>
     <input type="range" id="fade" min="0" max="30" step="1" aria-label="Crossfade seconds">
+    <p class="legal" id="iosNote" hidden>iPhones don't let apps fade YouTube audio, so Blend switches songs with a gapless cut, landing on the beat when the songs have a BPM and downbeat.</p>
     <p class="legal">Listening is free. Blend uses YouTube API Services: playing videos means you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms</a>. See <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</p>
     <details><summary>Backup / move playlists</summary>
       <textarea id="io" aria-label="Playlist backup text"></textarea>
@@ -506,7 +507,7 @@ if(location.protocol==='file:')msg('<b>YouTube blocks videos when this file is o
 function renderSide(){
   $('pls').innerHTML=D.playlists.map(p=>{const t=p.songs[0]?thumb(p.songs[0].id):'';const live=playing&&playPl===p;
     return `<button class="pl ${p.id===D.cur?'on':''}" data-p="${esc(p.id)}"><span class="mini" style="${t?`background-image:url(${t})`:''}"></span><span><span class="pn">${esc(p.name)}</span><br><span class="pc">${p.temp?'<span class="tmp">Not saved · </span>':''}${p.songs.length} song${p.songs.length===1?'':'s'}</span></span><span class="eq">${live?'▶':''}</span></button>`}).join('');
-  $('fade').value=D.fade;$('fv').textContent=D.fade+' s';$('vol').value=D.master;
+  $('fade').value=D.fade;$('fv').textContent=IOS?'Beat cut':D.fade+' s';$('fade').hidden=IOS;$('iosNote').hidden=!IOS;if(IOS)document.querySelector('.vol').style.display='none';$('vol').value=D.master;
   $('io').value=JSON.stringify(D.playlists);
 }
 $('pls').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;D.cur=b.dataset.p;closeForm();save();renderAll()};
@@ -616,12 +617,26 @@ window.onYouTubeIframeAPIReady=()=>{
       onError:ev=>{if(k!==active||!playing)return;const s=songAt(pos);msg('<b>“'+esc(s?tName(s):'This song')+'” won\'t play:</b> '+(YTERR[ev.data]||'YouTube error '+ev.data));const n=nextPos();n>=0&&n!==pos?startPos(n):stop()}}})});
 };
 let nStart=0,beatMode='',driftFixed=false;
+// iPhone/iPad (Safari or the Blend iOS app): WebKit ignores volume changes on iOS, so instead of a
+// crossfade the next song is pre-rolled muted and switched in with a gapless cut (on the beat if known).
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const PRE=1.5;let pre=0;
 // Plan the transition out of the current song. Pro + both songs have BPM & a downbeat:
 // fade for a whole number of bars, start it on a bar line of the outgoing song, and bring
 // the incoming song in on its own downbeat. Tempos >6% apart get a quick 1-bar cut on the one.
 function plan(){
   const s=songAt(pos),ns=songAt(nextPos());if(!s)return;
-  nStart=ns?ns.start:0;beatMode='';driftFixed=false;
+  curEnd=s.end;nStart=ns?ns.start:0;beatMode='';driftFixed=false;
+  if(IOS){
+    F=0;fs=curEnd;
+    if(ns&&isPro()&&s.bpm>0&&ns.bpm>0&&s.beat!=null&&ns.beat!=null){
+      const barA=240/s.bpm,barB=240/ns.bpm;
+      nStart=ns.beat+Math.max(0,Math.ceil((ns.start-ns.beat)/barB-1e-6))*barB;
+      const c=s.beat+Math.floor((s.end-s.beat)/barA+1e-6)*barA;
+      if(c>s.start+2){fs=c;curEnd=c;beatMode='cut'}
+    }
+    pre=Math.min(PRE,nStart);return;
+  }
   F=ns?Math.max(0,Math.min(D.fade,(curEnd-s.start)/2,(ns.end-ns.start)/2)):0;fs=curEnd-F;
   if(!ns||!isPro()||!D.fade||!(s.bpm>0&&ns.bpm>0&&s.beat!=null&&ns.beat!=null))return;
   const barA=240/s.bpm,barB=240/ns.bpm,close=Math.abs(s.bpm-ns.bpm)/s.bpm<=0.06;
@@ -647,7 +662,7 @@ function reQueue(reshuffle){
 }
 function startPos(i){
   const s=songAt(i);if(!s)return stop();
-  P.forEach(p=>{p.stopVideo();p.setVolume(0)});
+  P.forEach(p=>{p.stopVideo();p.setVolume(0);if(IOS)p.unMute()});
   active=0;pos=i;curEnd=s.end;nextStarted=preloaded=false;playing=true;paused=false;stallSince=Date.now();plan();
   P[0].setVolume(D.master);P[0].loadVideoById({videoId:s.id,startSeconds:s.start});renderAll();
 }
@@ -709,11 +724,13 @@ function tick(){
   else if(stallSince&&Date.now()-stallSince>5000&&(st===-1||st===5)){msg('<b>The song didn\'t start.</b> Your browser blocked autoplay. Click the video in Now playing once, then press play again.');stallSince=0}
   let t=p.getCurrentTime()||s.start;if(st===0)t=curEnd;
   const n=nextPos(),ns=songAt(n);
-  if(ns&&!preloaded&&t>=fs-12){q.setVolume(0);q.cueVideoById({videoId:ns.id,startSeconds:nStart});preloaded=true}
+  if(ns&&!preloaded&&t>=fs-12){q.setVolume(0);q.cueVideoById({videoId:ns.id,startSeconds:IOS?nStart-pre:nStart});preloaded=true}
+  if(IOS&&ns&&!nextStarted&&t>=fs-pre){if(!preloaded){q.cueVideoById({videoId:ns.id,startSeconds:nStart-pre});preloaded=true}q.mute();q.playVideo();nextStarted=true}
+  if(IOS&&nextStarted&&!driftFixed&&t>=fs-0.35&&q.getPlayerState()===1){driftFixed=true;const want=nStart+(t-fs),d=q.getCurrentTime()-want;if(Math.abs(d)>0.12)q.seekTo(want,true)}
   if(ns&&!nextStarted&&F>0&&t>=fs){if(!preloaded){q.cueVideoById({videoId:ns.id,startSeconds:nStart});preloaded=true}q.setVolume(0);q.playVideo();nextStarted=true}
   if(nextStarted&&beatMode&&!driftFixed&&t>=fs+1&&q.getPlayerState()===1){driftFixed=true;const want=nStart+(t-fs),d=q.getCurrentTime()-want;if(Math.abs(d)>0.12)q.seekTo(want,true)}
   let f=0;
-  if(nextStarted){f=Math.min(1,Math.max(0,(t-fs)/F));p.setVolume(Math.round(D.master*Math.cos(f*Math.PI/2)));q.setVolume(Math.round(D.master*Math.sin(f*Math.PI/2)))}
+  if(nextStarted&&!IOS){f=Math.min(1,Math.max(0,(t-fs)/F));p.setVolume(Math.round(D.master*Math.cos(f*Math.PI/2)));q.setVolume(Math.round(D.master*Math.sin(f*Math.PI/2)))}
   else p.setVolume(D.master);
   $('xfk').style.left=`calc(${(active===0?f:1-f)*100}% - 2px)`;
   $('dA').classList.toggle('on',active===0||nextStarted);$('dB').classList.toggle('on',active===1||nextStarted);
@@ -725,7 +742,8 @@ function tick(){
     if(!ns)return stop();
     active=other();pos=n;curEnd=ns.end;
     if(!nextStarted)q.loadVideoById({videoId:ns.id,startSeconds:nStart});
-    q.setVolume(D.master);nextStarted=preloaded=false;plan();renderAll();
+    q.setVolume(D.master);
+    if(IOS){q.unMute();setTimeout(()=>{try{if(q.isMuted()&&playing)msg('Safari on iPhone muted the next song. Tap the video to unmute, or use the Blend app, which doesn\'t have this limit.')}catch(e){}},900)}nextStarted=preloaded=false;plan();renderAll();
   }
 }
 setInterval(tick,200);
